@@ -9,12 +9,14 @@
 // WhatsApp/email. The PDF footer (summary.pdfPreparerAttribution) is what
 // actually carries the brand into the preparer's inbox.
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, Modal, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 export default function ShareSheet({ visible, year, onConfirm, onCancel, onDismiss }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   return (
     // onDismiss (iOS) fires after the Modal has fully left the screen —
     // the caller uses it to present the native share sheet, which iOS
@@ -44,7 +46,8 @@ export default function ShareSheet({ visible, year, onConfirm, onCancel, onDismi
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.screenBg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, paddingBottom: 34 },
   title: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.4 },
@@ -57,4 +60,5 @@ var s = StyleSheet.create({
   ctaText: { fontSize: 16, fontWeight: '600', color: colors.accentText },
   cancel: { paddingVertical: 14, alignItems: 'center', marginTop: 4 },
   cancelText: { fontSize: 14, color: colors.textFaint },
-});
+  });
+}

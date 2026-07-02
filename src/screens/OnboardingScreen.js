@@ -1,9 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Dimensions, FlatList, StatusBar, ScrollView } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { seedRules } from '../utils/rules';
 import { seedsForSelections } from '../utils/platformSeeds';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import brand from '../brand';
 import BrandLogo from '../components/BrandLogo';
 import { t } from '../i18n';
@@ -77,6 +77,8 @@ var PLATFORM_OPTIONS = [
 // brand tokens — saffron family for income/business, brick/sienna family
 // for expenses, warm greys for excluded — matching the working screens.
 function Graphic({ type, selections, toggleSelection }) {
+  var { colors } = useTheme();
+  var g = useMemo(function() { return makeGraphicStyles(colors); }, [colors]);
   if (type === 'welcome') {
     // The first slide carries the emotional hook ("Sé lo estresante que es…").
     // The illustration should be calm and branded — the visual opposite of
@@ -199,7 +201,8 @@ function Graphic({ type, selections, toggleSelection }) {
   return null;
 }
 
-var g = StyleSheet.create({
+function makeGraphicStyles(colors) {
+  return StyleSheet.create({
   // Welcome / empathy slide — calm anchor visual.
   welcomeBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   welcomeMark: { marginBottom: 24 },
@@ -247,7 +250,8 @@ var g = StyleSheet.create({
   platformChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   platformChipTxt: { fontSize: 13, color: colors.heroCtaSub, fontWeight: '500' },
   platformChipTxtActive: { color: colors.accentText, fontWeight: '700' },
-});
+  });
+}
 
 var FLAG_FILE = FileSystem.documentDirectory + 'onboarding_done.flag';
 
@@ -265,6 +269,8 @@ export async function markOnboardingDone() {
 }
 
 export default function OnboardingScreen({ onDone }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [current, setCurrent] = useState(0);
   var [selections, setSelections] = useState([]);
   var flatRef = useRef(null);
@@ -358,7 +364,8 @@ export default function OnboardingScreen({ onDone }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.heroBg },
   slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   graphicArea: { width: '100%', marginBottom: 40 },
@@ -372,4 +379,5 @@ var s = StyleSheet.create({
   nextTxt: { fontSize: 16, fontWeight: '600', color: colors.accentText },
   skipBtn: { marginTop: 16 },
   skipTxt: { fontSize: 14, color: colors.heroTextLabel },
-});
+  });
+}

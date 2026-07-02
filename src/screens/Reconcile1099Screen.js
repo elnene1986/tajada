@@ -11,7 +11,7 @@
 // (route.params.recordedIncomeCents) so the comparison reflects the
 // session the user came from. Everything else lives in tajada_1099k.json.
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, Alert,
   StyleSheet, SafeAreaView, Platform, ScrollView, Keyboard,
@@ -21,10 +21,12 @@ import {
   get1099Entries, save1099Entry, delete1099Entry, reconcile,
 } from '../utils/reconcile1099';
 import { fmtCents, parseToCents, formatAmountInput } from '../utils/money';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 export default function Reconcile1099Screen({ route }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var recordedIncomeCents = (route && route.params && route.params.recordedIncomeCents) || 0;
 
   var [entries, setEntries] = useState([]);
@@ -238,7 +240,8 @@ export default function Reconcile1099Screen({ route }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg },
   padded: { paddingHorizontal: 20, paddingTop: 16 },
   title: { fontSize: 22, fontWeight: '700', color: colors.textPrimary },
@@ -290,4 +293,5 @@ var s = StyleSheet.create({
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   doneBtn: { marginLeft: 6, backgroundColor: colors.chipBg, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 12 : 9, borderRadius: 8 },
   doneBtnTxt: { fontSize: 13, color: colors.accent, fontWeight: '700' },
-});
+  });
+}

@@ -15,7 +15,7 @@
 // because they share the same passphrase input widget and the same
 // strength/validation feedback — splitting would just duplicate code.
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView,
   ScrollView, ActivityIndicator, Alert, Platform,
@@ -31,7 +31,7 @@ import {
   validatePassphrase, passphraseStrength, MIN_PASSPHRASE_LENGTH,
 } from '../utils/backup';
 import { recordBackupSuccess } from '../utils/backupMeta';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 function todayFilename() {
@@ -55,6 +55,8 @@ function localizeError(err) {
 }
 
 export default function BackupScreen({ navigation }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   // ── Backup-side state ──
   var [pass, setPass] = useState('');
   var [passConfirm, setPassConfirm] = useState('');
@@ -344,7 +346,8 @@ export default function BackupScreen({ navigation }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg },
   title: { fontSize: 22, fontWeight: '700', color: colors.textPrimary },
   subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 6, marginBottom: 18, lineHeight: 18 },
@@ -382,4 +385,5 @@ var s = StyleSheet.create({
   hintFromFile: { fontSize: 12, color: colors.textSecondary, marginTop: 10, fontStyle: 'italic' },
 
   divider: { height: 1, backgroundColor: colors.cardBorder, marginVertical: 24 },
-});
+  });
+}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Alert, ScrollView, Switch, TextInput, Platform } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -16,7 +16,7 @@ import Paywall from '../components/Paywall';
 import ShareSheet from '../components/ShareSheet';
 import { PREPARER_URL } from '../config/links';
 import { DEMO_BUILD } from '../config/demo';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import brand from '../brand';
 // `t` is the transactions array in this screen, so the i18n helper is
 // imported under the alias `tr`.
@@ -52,6 +52,8 @@ function groupByCategory(transactions) {
 }
 
 export default function SummaryScreen({ navigation, route }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var sessionId = route.params.sessionId;
   var [session, setSession] = useState(null);
 
@@ -734,7 +736,8 @@ export default function SummaryScreen({ navigation, route }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg },
   title: { fontSize: 22, fontWeight: '600', color: colors.textPrimary },
   sub: { fontSize: 13, color: colors.textFaint, marginTop: 4, marginBottom: 20 },
@@ -802,4 +805,5 @@ var s = StyleSheet.create({
   secondaryExportSep: { fontSize: 13, color: colors.textFaint },
   exportTxt: { fontSize: 13, fontWeight: '600' },
   doneBtn: { backgroundColor: colors.income, borderRadius: 8, padding: 14, alignItems: 'center' },
-});
+  });
+}

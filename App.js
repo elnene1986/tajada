@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen from './src/screens/HomeScreen';
 import ImportScreen from './src/screens/ImportScreen';
@@ -15,7 +15,7 @@ import BankGuideScreen from './src/screens/BankGuideScreen';
 import OnboardingScreen, { hasSeenOnboarding } from './src/screens/OnboardingScreen';
 import DisclaimerModal from './src/components/DisclaimerModal';
 import ErrorBoundary from './src/components/ErrorBoundary';
-import { colors } from './src/theme';
+import { ThemeProvider, useTheme } from './src/theme';
 import { t } from './src/i18n';
 
 var DISCLAIMER_FLAG = FileSystem.documentDirectory + 'disclaimer_seen.flag';
@@ -42,8 +42,25 @@ var Stack = createNativeStackNavigator();
 var FORCE_ONBOARDING = false;
 
 function MainApp() {
+  // Themed nav: reading colors from the hook makes the navigator
+  // re-render on a theme switch, so headers + screen backgrounds follow.
+  // The NavigationContainer theme sets the background BEHIND screens too,
+  // so there's no light flash during transitions in dark mode.
+  var { colors, scheme } = useTheme();
+  var base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  var navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.screenBg,
+      card: colors.screenBg,
+      text: colors.textPrimary,
+      border: colors.cardBorder,
+      primary: colors.accent,
+    },
+  };
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         initialRouteName="Home"
         screenOptions={{
@@ -69,7 +86,8 @@ function MainApp() {
   );
 }
 
-export default function App() {
+function AppInner() {
+  var { colors } = useTheme();
   var [loading, setLoading] = useState(true);
   var [showOnboarding, setShowOnboarding] = useState(false);
   var [showDisclaimer, setShowDisclaimer] = useState(false);
@@ -108,5 +126,13 @@ export default function App() {
         onAccept={handleDisclaimerAccept}
       />
     </ErrorBoundary>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppInner />
+    </ThemeProvider>
   );
 }

@@ -13,9 +13,10 @@
 
 import React from 'react';
 import { View } from 'react-native';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 
 export default function BrandLogo({ style, size, bg }) {
+  var { colors } = useTheme();
   var w = size || 56;
   var fold = Math.round(w * 0.34);
   var radius = Math.round(w * 0.24);

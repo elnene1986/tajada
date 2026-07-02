@@ -1,7 +1,7 @@
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 const SOURCES = [
@@ -13,6 +13,8 @@ const SOURCES = [
 ];
 
 export default function SourcePickerScreen({ navigation }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   return (
     <SafeAreaView style={s.container}>
       <Text style={s.title}>{t('source.title')}</Text>
@@ -28,11 +30,13 @@ export default function SourcePickerScreen({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg, paddingHorizontal: 20, paddingTop: 16 },
   title: { fontSize: 22, fontWeight: '600', color: colors.textPrimary },
   subtitle: { fontSize: 13, color: colors.textFaint, marginBottom: 20, marginTop: 4 },
   card: { backgroundColor: colors.card, borderRadius: 12, padding: 14, marginBottom: 8, borderWidth: 1, borderColor: colors.cardBorder },
   cardLabel: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   cardSub: { fontSize: 11, color: colors.textFaint, marginTop: 2 },
-});
+  });
+}

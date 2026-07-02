@@ -113,4 +113,100 @@ export default {
     toastText: '#F2E9D8', // paper
     scrim:     'rgba(0,0,0,0.5)',
   },
+
+  // ===================================================================
+  // DARK PALETTE (brief 11) — warm near-black, gold tuned up.
+  // -------------------------------------------------------------------
+  // Mirrors EVERY key in `colors` above (a missing key would render as
+  // an undefined color). Surfaces are a warm near-black family (NOT pure
+  // black, NOT blue) so gold reads rich and the app stays dignified.
+  // Gold is bumped in luminance to pass contrast on dark surfaces; any
+  // token used as TEXT on a card (incomeStrong, expenseDeep, *Label) is
+  // lightened, since the light values are dark-on-light and would vanish.
+  // The PDF and the brief-06 share card do NOT use these — they stay
+  // canonically light (see SummaryScreen PDF string / ShareSummaryCard).
+  // ===================================================================
+  colorsDark: {
+    // — Hero surface — dark in dark mode.
+    heroBg:        '#16130D', // warm near-black
+    heroText:      '#F2E9D8', // paper
+    heroTextMuted: '#C7B9A0',
+    heroTextFaint: '#9A8C74',
+    heroTextLabel: '#9A8C74',
+    heroTextDim:   '#8A7C66',
+    heroCtaSub:    '#4A3F32', // ink-soft (sits on the saffron CTA, still gold)
+    heroChip:      'rgba(242,233,216,0.07)',
+
+    // — Working dark surfaces.
+    screenBg:      '#16130D', // warm near-black
+    card:          '#211C14', // lifted warm
+    cardBorder:    '#38301F',
+    chipBg:        '#2A2418',
+
+    // — Text on dark surfaces.
+    textPrimary:   '#F2E9D8', // paper
+    textSecondary: '#C7B9A0',
+    textFaint:     '#9A8C74',
+    neutralStrong: '#E4D8C2',
+    neutralMid:    '#C7B9A0',
+
+    // — Primary accent. Saffron, tuned up for contrast on dark.
+    accent:        '#E0B24E',
+    accentSoft:    '#F0C766',
+    accentText:    '#16130D', // dark ink — legible on the brighter gold
+    infoBg:        '#2A2418',
+    infoText:      '#C7B9A0',
+    profitDeep:    '#F2E9D8',
+
+    // — Strong UI button. Light-on-dark so it stays prominent.
+    strongBtn:     '#EFE7D6',
+    strongBtnText: '#16130D',
+
+    // — Income — business credit (gold family). Text tokens lightened.
+    income:        '#E0B24E',
+    incomeDeep:    '#C99A2C',
+    incomeStrong:  '#F0C766', // headline text on dark cards → light gold
+    incomeLabel:   '#E6C05E',
+    incomeBg:      '#2E2614',
+    incomeBgSoft:  '#241F13',
+    incomeBorder:  '#4A3E22',
+    incomeCheck:   '#E0B24E', // the gold check stays vivid
+
+    // — Expense — business debit (brick). Text tokens lightened.
+    expense:       '#E07254',
+    expenseDeep:   '#E88A70',
+    expenseLabel:  '#EC9C84',
+    expenseBg:     '#2E1B15',
+    expenseBorder: '#4C2A20',
+
+    // — Expense rows in Review's expenses tab (sienna).
+    expenseTab:       '#D2864C',
+    expenseTabStrong: '#E3A468',
+    expenseTabBg:     '#2C2015',
+    expenseTabBorder: '#48331F',
+
+    // — Excluded / personal (greyed out).
+    excludedBg:     '#221D14',
+    excludedBorder: '#38301F',
+    excludedCheck:  '#6E6252',
+    excludedText:   '#8A7C66',
+
+    // — Badges.
+    recurringBg:   '#2A2418',
+    recurringText: '#C7B9A0',
+    categoryBg:    '#2C2416',
+    categoryText:  '#E6C05E',
+    ruleBg:        '#2E2614',
+    ruleText:      '#E6C05E',
+
+    // — Status.
+    warning:    '#E0B24E',
+    danger:     '#E07254',
+    dangerText: '#16130D',
+
+    // — Toast / scrim.
+    toastBg:   '#2E2820', // elevated warm-dark
+    toastText: '#F2E9D8',
+    scrim:     'rgba(0,0,0,0.6)',
+  },
 };

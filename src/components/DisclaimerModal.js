@@ -6,12 +6,14 @@
 // it never appears again. No skip, no dismiss-by-backdrop — acceptance
 // is required to reduce liability exposure.
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, spacing, radii, fontSizes, fontWeights } from '../theme';
+import { useTheme, spacing, radii, fontSizes, fontWeights } from '../theme';
 import { t } from '../i18n';
 
 export default function DisclaimerModal({ visible, onAccept }) {
+  var { colors } = useTheme();
+  var styles = useMemo(function() { return makeStyles(colors); }, [colors]);
   return (
     <Modal
       visible={visible}
@@ -48,7 +50,8 @@ export default function DisclaimerModal({ visible, onAccept }) {
   );
 }
 
-var styles = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(20,16,12,0.65)',
@@ -99,4 +102,5 @@ var styles = StyleSheet.create({
     fontWeight: fontWeights.semibold,
     letterSpacing: 0.3,
   },
-});
+  });
+}

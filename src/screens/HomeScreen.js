@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, StatusBar, ScrollView, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { captureRef } from 'react-native-view-shot';
@@ -10,7 +10,7 @@ import { deductionTotals, topDeductionCategories, EFFECTIVE_RATE } from '../util
 import { getSettings } from '../utils/settings';
 import { categoryLabel } from '../utils/categories';
 import { fmtCents } from '../utils/money';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import brand from '../brand';
 import BrandLogo from '../components/BrandLogo';
 import ShareSummaryCard from '../components/ShareSummaryCard';
@@ -29,6 +29,8 @@ function backupFreshness(lastBackupAt) {
 }
 
 export default function HomeScreen({ navigation }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [sessions, setSessions] = useState([]);
   var [editing, setEditing] = useState(false);
   var [backupMeta, setBackupMeta] = useState({ lastBackupAt: null });
@@ -302,7 +304,8 @@ export default function HomeScreen({ navigation }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.heroBg, paddingHorizontal: 20, paddingTop: 64, alignItems: 'center' },
   offscreenCard: { position: 'absolute', left: -9999, top: 0 },
   settingsBtn: { position: 'absolute', top: 52, right: 18, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.heroChip, zIndex: 10 },
@@ -349,4 +352,5 @@ var s = StyleSheet.create({
   stepTitle: { fontSize: 14, fontWeight: '600', color: colors.heroText },
   stepSub: { fontSize: 11, color: colors.heroTextDim, marginTop: 2 },
   emptyText: { fontSize: 12, color: colors.heroTextDim, textAlign: 'center', marginTop: 14, lineHeight: 18, paddingHorizontal: 12 },
-});
+  });
+}

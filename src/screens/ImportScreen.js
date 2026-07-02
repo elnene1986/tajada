@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Alert, ActivityIndicator, ScrollView } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -9,7 +9,7 @@ import { suggestForTransactions } from '../utils/categorizer';
 import { classifyImport, dedupedUnion } from '../utils/importGuard';
 import { fmtCents } from '../utils/money';
 import BankGuidePrompt from '../components/BankGuidePrompt';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 function uid() { return 'xxxx-xxxx-xxxx'.replace(/x/g, function() { return ((Math.random()*16)|0).toString(16); }); }
@@ -36,6 +36,8 @@ function getExt(name) {
 }
 
 export default function ImportScreen({ navigation, route }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var source = (route.params && route.params.source) || t('import.defaultSource');
   var [loading, setLoading] = useState(false);
   var [files, setFiles] = useState([]);
@@ -387,7 +389,8 @@ export default function ImportScreen({ navigation, route }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg, paddingHorizontal: 20, paddingTop: 12 },
   title: { fontSize: 24, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.4 },
   subtitle: { fontSize: 13, color: colors.textFaint, marginTop: 4, marginBottom: 24 },
@@ -447,4 +450,5 @@ var s = StyleSheet.create({
   reconAuto: { fontSize: 10, color: colors.ruleText, backgroundColor: colors.ruleBg, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 3, overflow: 'hidden', fontWeight: '600' },
   startBtn: { backgroundColor: colors.accent, borderRadius: 12, padding: 16, alignItems: 'center' },
   startText: { fontSize: 15, fontWeight: '600', color: colors.accentText },
-});
+  });
+}

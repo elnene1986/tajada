@@ -1,11 +1,13 @@
 // App settings — the small persisted prefs the Settings screen owns.
 //
-// v1 holds exactly one thing: the effective tax rate used by the
-// "deducciones potenciales" counter (brief 06 / decision B3). It exists
-// as its own module — rather than a field bolted onto deductions.js —
-// so deductions.js stays PURE and synchronous (it's heavily unit-tested
-// and must not reach for storage). The counter's math takes the rate as
-// an argument; this module is where the chosen rate is read/written.
+// Holds the small persisted prefs the Settings screen owns:
+//   • effectiveRate — the tax rate the "deducciones potenciales" counter
+//     uses (brief 06 / decision B3). Lives here rather than on
+//     deductions.js so that module stays PURE and synchronous (it's
+//     heavily unit-tested and must not reach for storage); the counter's
+//     math takes the rate as an argument.
+//   • themeOverride — 'system' | 'light' | 'dark' (brief 11 dark mode).
+//     'system' follows the device; an explicit pick always wins.
 //
 // Same persistence shape as homeOffice.js / mileage.js: one small JSON
 // file in documentDirectory, written atomically, tolerant of a missing
@@ -17,17 +19,27 @@ import { EFFECTIVE_RATE } from './deductions';
 
 var SETTINGS_FILE = FileSystem.documentDirectory + 'tajada_settings.json';
 
+export var THEME_MODES = ['system', 'light', 'dark'];
+var DEFAULT_THEME = 'system';
+
+function cleanTheme(mode) {
+  return THEME_MODES.indexOf(mode) === -1 ? DEFAULT_THEME : mode;
+}
+
 // Read persisted settings. Never throws; unknown/invalid values fall
 // back to the module defaults so a bad file can't wedge the app.
 export async function getSettings() {
   try {
     var info = await FileSystem.getInfoAsync(SETTINGS_FILE);
-    if (!info.exists) return { effectiveRate: EFFECTIVE_RATE };
+    if (!info.exists) return { effectiveRate: EFFECTIVE_RATE, themeOverride: DEFAULT_THEME };
     var parsed = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_FILE));
     var r = Number(parsed && parsed.effectiveRate);
-    return { effectiveRate: (isFinite(r) && r > 0 && r < 1) ? r : EFFECTIVE_RATE };
+    return {
+      effectiveRate: (isFinite(r) && r > 0 && r < 1) ? r : EFFECTIVE_RATE,
+      themeOverride: cleanTheme(parsed && parsed.themeOverride),
+    };
   } catch (e) {
-    return { effectiveRate: EFFECTIVE_RATE };
+    return { effectiveRate: EFFECTIVE_RATE, themeOverride: DEFAULT_THEME };
   }
 }
 
@@ -36,8 +48,20 @@ export async function getSettings() {
 export async function setEffectiveRate(rate) {
   var n = Number(rate);
   var clean = (isFinite(n) && n > 0 && n < 1) ? n : EFFECTIVE_RATE;
+  return persist({ effectiveRate: clean });
+}
+
+// Persist the theme override ('system' | 'light' | 'dark'). Invalid input
+// falls back to 'system'. Returns the saved shape.
+export async function setThemeOverride(mode) {
+  return persist({ themeOverride: cleanTheme(mode) });
+}
+
+// Merge a patch over current settings and write atomically, so setting
+// one field never clobbers the other.
+async function persist(patch) {
   var current = await getSettings();
-  var next = Object.assign({}, current, { effectiveRate: clean, updatedAt: new Date().toISOString() });
+  var next = Object.assign({}, current, patch, { updatedAt: new Date().toISOString() });
   try {
     await writeAtomic(SETTINGS_FILE, JSON.stringify(next));
   } catch (e) { /* non-fatal — in-memory value stands */ }

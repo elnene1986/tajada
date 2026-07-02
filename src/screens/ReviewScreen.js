@@ -10,7 +10,7 @@ import { classifyImport } from '../utils/importGuard';
 import { categoriesForType, defaultCategoryKey, categoryLabel, categoryTip } from '../utils/categories';
 import { captureReceipt, pickReceipt, deleteReceiptFile } from '../utils/receipts';
 import { fmtCents, fmtCentsK } from '../utils/money';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 // Money formatters take integer cents — see src/utils/money.js. Local
@@ -41,6 +41,8 @@ function isSpecific(d) {
 }
 
 export default function ReviewScreen({ navigation, route }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var sessionId = route.params.sessionId;
   var [session, setSession] = useState(null);
   var [txns, setTxns] = useState([]);
@@ -477,7 +479,8 @@ export default function ReviewScreen({ navigation, route }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg },
   sourceRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 8, flexWrap: 'wrap' },
   sourcePill: { backgroundColor: colors.infoBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, marginRight: 6, marginBottom: 6 },
@@ -543,4 +546,5 @@ var s = StyleSheet.create({
   undoTxt: { flex: 1, fontSize: 13, color: colors.toastText },
   undoBtn: { backgroundColor: colors.accent, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 6 },
   undoBtnTxt: { fontSize: 13, fontWeight: '600', color: colors.accentText },
-});
+  });
+}

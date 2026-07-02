@@ -11,7 +11,7 @@
 // — it's another native module and the rest of the app is happy with
 // text-entered dates in the same format.
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, Switch, Alert,
   StyleSheet, SafeAreaView, Platform, ScrollView,
@@ -21,7 +21,7 @@ import {
   getMileageState, saveMileageEntry, deleteMileageEntry,
   setRatePerMile, totalMiles, totalDeduction, entriesForYear,
 } from '../utils/mileage';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 function fmtMoney(n) {
@@ -47,6 +47,8 @@ function defaultYears() {
 }
 
 export default function MileageScreen() {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [entries, setEntries] = useState([]);
   var [rate, setRate] = useState(0.70);
   var [year, setYear] = useState(new Date().getFullYear());
@@ -331,7 +333,8 @@ export default function MileageScreen() {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.screenBg },
   padded: { paddingHorizontal: 20, paddingTop: 16 },
 
@@ -399,4 +402,5 @@ var s = StyleSheet.create({
   ratePerMi: { fontSize: 11, color: colors.textFaint, marginLeft: 6, flex: 1 },
   rateSaveBtn: { backgroundColor: colors.accent, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6 },
   rateSaveTxt: { fontSize: 12, color: colors.accentText, fontWeight: '700' },
-});
+  });
+}

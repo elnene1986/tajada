@@ -15,19 +15,21 @@
 //     the real one. This is what prevents the stub from silently
 //     granting free unlocks in production if StoreKit has a hiccup.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View, Text, Modal, TouchableOpacity, ActivityIndicator,
   StyleSheet, ScrollView, Linking,
 } from 'react-native';
 import { getProvider, resetProvider, PRODUCT_ID_FULL_EXPORT } from '../utils/iap';
 import { recordPurchase } from '../utils/unlock';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { t } from '../i18n';
 
 var SAMPLE_EXPORT_URL = 'https://elnene1986.github.io/tajada/sample-export.html';
 
 export default function Paywall({ visible, onUnlocked, onCancel, onDismiss }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [loading, setLoading] = useState(true);
   var [busy, setBusy] = useState(false);
   var [error, setError] = useState('');
@@ -252,6 +254,8 @@ export default function Paywall({ visible, onUnlocked, onCancel, onDismiss }) {
 }
 
 function Feature({ label }) {
+  var { colors } = useTheme();
+  var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   return (
     <View style={s.featureRow}>
       <Text style={s.featureCheck}>✓</Text>
@@ -260,7 +264,8 @@ function Feature({ label }) {
   );
 }
 
-var s = StyleSheet.create({
+function makeStyles(colors) {
+  return StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 32, maxHeight: '90%' },
 
@@ -304,4 +309,5 @@ var s = StyleSheet.create({
   cancelBtnTxt: { fontSize: 13, color: colors.textFaint, fontWeight: '500' },
 
   fineprint: { fontSize: 10, color: colors.textFaint, textAlign: 'center', marginTop: 12, lineHeight: 14 },
-});
+  });
+}
