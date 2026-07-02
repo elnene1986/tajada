@@ -78,9 +78,11 @@ module.exports = {
       './plugins/withIapStoreFlavor',
     ],
     scheme: 'tajada',
+    // EAS project @pmiguel/tajada (main Expo account) — created 2026-07-02.
+    // The old ID from the accidental account was removed the same day.
     extra: {
       eas: {
-        projectId: '39ac0969-1845-4c37-83f0-157adc6d4744',
+        projectId: '3e86dbd6-1a02-4446-8513-2ec51efa7aa5',
       },
     },
   },
