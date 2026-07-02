@@ -12,13 +12,13 @@ Revised 2026-07-01 after the Phase 0 feasibility review. Two corrections drove t
 | 1 | 01–05 | Cleanup → smart defaults → voice → PDF → Schedule C. 05 gates most of what follows. (Much shipped in prior sessions; 03 voice + 04 PDF polish still in flight) | — | ◐ in flight |
 | 2 | 06 counter (core) | The sales feature. All prereqs met. Pure derivation, no new storage, no native modules. Ship first for momentum | S | ✅ done 2026-07-01 |
 | 3 | 09 footer + share screen | Distribution. Cheap and compounding; PDF already exists. Footer points at the live GH Pages URL for now | S–M | ✅ done 2026-07-01 |
-| 4 | Settings screen (minimal) | Shared prerequisite — 07/10/11 all want a settings row and none exists. Build once, early, as its own small PR | S | ☐ |
-| 5 | 11 dark-mode plumbing | Theme hook + dark token map + refactor 13 files off module-scope `StyleSheet.create`. Do before 07/08 UI adds more hard-coded hexes | L | ☐ |
+| 4 | Settings screen (minimal) | Shared prerequisite — 07/10/11 all want a settings row and none exists. Build once, early, as its own small PR | S | ✅ done 2026-07-02 |
+| 5 | 11 dark-mode plumbing | Theme hook + dark token map + refactor 17 files (audited 2026-07-02; grew from 13) off module-scope `StyleSheet.create`. Do before 07/08 UI adds more hard-coded hexes | L | ☐ next |
 | 6 | 10 i18n reactivity + toggle | Make `t()` reactive + persisted locale + `en.json` (rewrite) + PDF-language setting. Spanish table already exists | M–L | ☐ |
 | 7 | 07 extension | On top of the shipped reminders: safe-harbor math, mark-as-paid, `taxConstants2026.js` | M | ☐ |
 | 8 | 08 receipt capture (manual) | v1 = manual-from-photo (evidence + typed amount/merchant). Flow 2 attach already shipped. Vision extraction deferred (needs backend) | M | ☐ |
-| 9 | 12 bank export guides | Per-bank "¿cómo saco el archivo?" steps on the import screen. Interim answer to CSV friction (Plaid parked). Pure content, no gates — can slot anywhere a small win is needed | S | ☐ |
-| 10 | 06 share card | The referral artifact. Needs `react-native-view-shot`. Not blocking | S | ☐ |
+| 9 | 12 bank export guides | Per-bank "¿cómo saco el archivo?" steps on the import screen. Interim answer to CSV friction (Plaid parked). Pure content, no gates — can slot anywhere a small win is needed | S | ✅ done 2026-07-02 |
+| 10 | 06 share card | The referral artifact. Needs `react-native-view-shot`. Not blocking | S | ✅ done 2026-07-02 (polish nits backlogged in brief 06) |
 
 ## Per-phase Claude Code prompts
 
@@ -26,7 +26,7 @@ Revised 2026-07-01 after the Phase 0 feasibility review. Two corrections drove t
 > Read briefs 06–11 in the tajada planning folder. Cross-check each against this codebase: feasibility under Expo Go / JS constraints, which prerequisites from 01–05 actually exist in code, rough size (S/M/L), and anything a brief assumes that doesn't exist. Don't implement. End with: build order, blockers, and the smallest first PR for brief 06.
 
 **Phase 5 (theme plumbing):**
-> Add a dark token map alongside the existing light `colors`, expose both behind a `useTheme()` hook (system default via `useColorScheme`, persisted manual override), and refactor the 13 files that call `colors.*` inside module-scope `StyleSheet.create` to build styles in component scope. No per-screen theming. Screens must be pixel-identical in light mode after.
+> Implement briefs/11-dark-mode.md — read its "Pre-build audit (2026-07-02)" note first; it lists all 17 consumer files and the constraints. Add a dark token map alongside the existing light `colors` in src/brand/tajada.js (warm near-black per the brief, NOT pure black; gold luminance-tuned for contrast), expose both behind a `useTheme()` hook (system default via `useColorScheme`, manual override persisted in the existing `tajada_settings.json`), refactor all 17 consumer files off module-scope `StyleSheet.create` to component-scope `useMemo(() => makeStyles(colors), [colors])`, make App.js nav screenOptions theme-reactive, and add a Sistema/Claro/Oscuro selector row to the existing Settings screen. Triage the 29 literal hexes outside src/brand/: PDF template hexes stay light forever, semantic income/expense colors become tokens, rest case-by-case. The PDF and the share card stay light — do not theme them. No per-screen theming, no scheduled switching. Screens must be pixel-identical in light mode after (that's the regression bar). Suite must stay green. One PR.
 
 **Phase 6 (i18n reactivity):**
 > Make `t()` reactive behind a locale context + persisted preference, add `strings.en.js` (a rewrite, not a translation), and give the PDF its own independent language setting. The Spanish `es.json` table already exists — this is about switchability, not extraction.
