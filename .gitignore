@@ -43,3 +43,7 @@ play-service-account*.json
 # generated native folders
 /ios
 /android
+
+# local design explorations (not app code)
+logo-concepts.html
+logo-minimal.html
