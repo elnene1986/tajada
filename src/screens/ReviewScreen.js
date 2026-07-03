@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, Text, TouchableOpacity, FlatList, TextInput, StyleSheet, SafeAreaView, Modal, Animated, Alert, ScrollView, Image } from 'react-native';
+import { View, Text, TouchableOpacity, Pressable, FlatList, TextInput, StyleSheet, SafeAreaView, Modal, Animated, Alert, ScrollView, Image } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getSessions, saveSession } from '../utils/storage';
@@ -339,9 +339,9 @@ export default function ReviewScreen({ navigation, route }) {
       <View style={s.tabRow}>
         {['income','expenses'].map(function(tabKey) {
           return (
-            <TouchableOpacity key={tabKey} style={[s.tabBtn, tab===tabKey && s.tabActive]} onPress={function() { setTab(tabKey); }}>
+            <Pressable key={tabKey} style={[s.tabBtn, tab===tabKey && s.tabActive]} onPress={function() { setTab(tabKey); }}>
               <Text style={[s.tabTxt, tab===tabKey && { color: colors.strongBtnText }]}>{tabKey==='income' ? t('review.tabIncome', { count: inc.length }) : t('review.tabExpenses', { count: exp.length })}</Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
