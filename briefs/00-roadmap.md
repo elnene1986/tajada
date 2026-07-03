@@ -13,7 +13,7 @@ Revised 2026-07-01 after the Phase 0 feasibility review. Two corrections drove t
 | 2 | 06 counter (core) | The sales feature. All prereqs met. Pure derivation, no new storage, no native modules. Ship first for momentum | S | ✅ done 2026-07-01 |
 | 3 | 09 footer + share screen | Distribution. Cheap and compounding; PDF already exists. Footer points at the live GH Pages URL for now | S–M | ✅ done 2026-07-01 |
 | 4 | Settings screen (minimal) | Shared prerequisite — 07/10/11 all want a settings row and none exists. Build once, early, as its own small PR | S | ✅ done 2026-07-02 |
-| 5 | 11 dark-mode plumbing | Theme hook + dark token map + refactor 17 files (audited 2026-07-02; grew from 13) off module-scope `StyleSheet.create`. Do before 07/08 UI adds more hard-coded hexes | L | ☐ next |
+| 5 | 11 dark-mode plumbing | Theme hook + dark token map + refactor 17 files (audited 2026-07-02; grew from 13) off module-scope `StyleSheet.create`. Do before 07/08 UI adds more hard-coded hexes | L | ✅ done 2026-07-02 (device-tested; theme selector collapsed to Claro/Oscuro, system-follow silent default; Pressable tab fix) |
 | 6 | 10 i18n reactivity + toggle | Make `t()` reactive + persisted locale + `en.json` (rewrite) + PDF-language setting. Spanish table already exists | M–L | ☐ |
 | 7 | 07 extension | On top of the shipped reminders: safe-harbor math, mark-as-paid, `taxConstants2026.js` | M | ☐ |
 | 8 | 08 receipt capture (manual) | v1 = manual-from-photo (evidence + typed amount/merchant). Flow 2 attach already shipped. Vision extraction deferred (needs backend) | M | ☐ |
