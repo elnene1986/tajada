@@ -12,7 +12,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Constants from 'expo-constants';
-import { getSettings, setEffectiveRate, THEME_MODES } from '../utils/settings';
+import { getSettings, setEffectiveRate } from '../utils/settings';
 import { RATE_PRESETS } from '../utils/deductions';
 import { PRIVACY_URL, SUPPORT_URL } from '../config/links';
 import { useTheme } from '../theme';
@@ -26,7 +26,7 @@ function themeLabel(mode) {
 }
 
 export default function SettingsScreen({ navigation }) {
-  var { colors, override, setOverride } = useTheme();
+  var { colors, scheme, setOverride } = useTheme();
   var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [rate, setRate] = useState(null);
 
@@ -70,13 +70,18 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={s.disclaimer}>{t('settings.rateDisclaimer')}</Text>
 
-        {/* Appearance — Sistema / Claro / Oscuro (brief 11). */}
+        {/* Appearance — Claro / Oscuro (brief 11; collapsed from three chips
+            2026-07-02 per Pablo — "Sistema" was redundant with the default.
+            Internally 'system' remains the fresh-install default: the app
+            follows the device until the first explicit tap here, which
+            persists a 'light'/'dark' override. The highlighted chip is the
+            EFFECTIVE scheme, so pre-tap it already shows what you see. */}
         <Text style={[s.sectionLabel, { marginTop: 32 }]}>{t('settings.themeTitle')}</Text>
         <Text style={s.sectionSub}>{t('settings.themeSub')}</Text>
 
         <View style={s.chipRow}>
-          {THEME_MODES.map(function(mode) {
-            var selected = override === mode;
+          {['light', 'dark'].map(function(mode) {
+            var selected = scheme === mode;
             return (
               <TouchableOpacity
                 key={mode}
