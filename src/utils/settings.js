@@ -72,8 +72,19 @@ export async function setLastYearTax(cents) {
 }
 
 // Merge a patch over current settings and write atomically, so setting
-// one field never clobbers the other.
-async function persist(patch) {
+// one field never clobbers the other. Writes are SERIALIZED through a
+// promise queue: without it, two near-simultaneous persists (e.g. a
+// TextInput committing on both onEndEditing and onBlur) each read the
+// same "current" state and race the write — caught on-device 2026-07-03.
+var persistQueue = Promise.resolve();
+function persist(patch) {
+  var run = persistQueue.then(function() { return persistNow(patch); });
+  // Keep the queue alive even if a write fails.
+  persistQueue = run.catch(function() {});
+  return run;
+}
+
+async function persistNow(patch) {
   var current = await getSettings();
   var next = Object.assign({}, current, patch, { updatedAt: new Date().toISOString() });
   try {

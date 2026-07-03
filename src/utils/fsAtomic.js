@@ -26,15 +26,14 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
 export async function writeAtomic(path, content) {
-  var tmp = path + '.tmp';
-
-  // Clean up any stale .tmp left over from a previous failed write.
-  // Idempotent — no-op if the file doesn't exist. We do this BEFORE
-  // the new write so the moveAsync below doesn't fail with a "file
-  // already exists" error on some platforms.
-  try {
-    await FileSystem.deleteAsync(tmp, { idempotent: true });
-  } catch (e) { /* non-fatal — moveAsync would overwrite anyway */ }
+  // UNIQUE tmp name per write. A fixed `path + '.tmp'` created a race:
+  // two concurrent writeAtomic calls to the same target (e.g. a TextInput
+  // committing on BOTH onEndEditing and onBlur) would delete/rename each
+  // other's tmp file mid-flight — one write errored, and the survivor was
+  // nondeterministic. Caught on-device 2026-07-03 (brief 07 safe-harbor
+  // field never persisted). Unique names make concurrent writers
+  // independent: each rename is atomic, last one to land wins.
+  var tmp = path + '.' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.tmp';
 
   // Write the new content to the temp path. If THIS throws (out of
   // disk, permission denied, etc.) the original file at `path` is
@@ -43,5 +42,11 @@ export async function writeAtomic(path, content) {
 
   // Atomic OS-level rename. Either the new file replaces the old one
   // completely, or this throws and the original is intact.
-  await FileSystem.moveAsync({ from: tmp, to: path });
+  try {
+    await FileSystem.moveAsync({ from: tmp, to: path });
+  } catch (e) {
+    // Best-effort cleanup so a failed rename doesn't strand a tmp file.
+    try { await FileSystem.deleteAsync(tmp, { idempotent: true }); } catch (e2) { /* ignore */ }
+    throw e;
+  }
 }
