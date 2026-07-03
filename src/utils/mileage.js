@@ -32,8 +32,8 @@ var MILEAGE_FILE = FileSystem.documentDirectory + 'tajada_mileage.json';
 // or expose a setter for Pablo to bump without a code change.
 //   2024: $0.67 / mile
 //   2025: $0.70 / mile
-//   2026: TBD (defaulting to 2025 rate until IRS announces)
-export var DEFAULT_RATE_PER_MILE = 0.70;
+//   2026: $0.725 / mile (IRS business standard mileage rate)
+export var DEFAULT_RATE_PER_MILE = 0.725;
 
 // ─── Read ─────────────────────────────────────────────────────────
 async function readFile() {

@@ -11,3 +11,7 @@ export var PREPARER_URL = 'https://elnene1986.github.io/tajada/';
 // from the Settings screen; swap the host here if the domain moves.
 export var PRIVACY_URL = 'https://elnene1986.github.io/tajada/privacy';
 export var SUPPORT_URL = 'https://elnene1986.github.io/tajada/support';
+
+// IRS Direct Pay — where the user actually pays an estimated installment
+// (brief 07). Tajada never moves money; this is a link-out only.
+export var IRS_DIRECT_PAY_URL = 'https://www.irs.gov/payments/direct-pay';

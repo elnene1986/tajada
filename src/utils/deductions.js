@@ -115,3 +115,35 @@ export function topDeductionCategories(sessions, limit) {
   var n = (typeof limit === 'number' && limit > 0) ? limit : 3;
   return arr.slice(0, n);
 }
+
+// Net business profit across all sessions, in integer cents, for the
+// estimated-tax feature (brief 07): business income (credit + isBusiness)
+// minus business expenses (debit + isBusiness), minus any above-the-line
+// Schedule C deductions the caller already knows (mileage line 9 + home
+// office line 30), passed as extraDeductionCents. Same cross-session
+// dedup as the counter, but keyed WITH type so a credit and a debit that
+// happen to share date/amount/description aren't collapsed. Can return a
+// negative number (a net loss); the estimator treats <= 0 as zero owed.
+export function netProfitForTaxCents(sessions, extraDeductionCents) {
+  var income = 0, expense = 0;
+  var seen = new Set();
+  if (Array.isArray(sessions)) {
+    for (var i = 0; i < sessions.length; i++) {
+      var ss = sessions[i];
+      if (!ss || !Array.isArray(ss.transactions)) continue;
+      for (var j = 0; j < ss.transactions.length; j++) {
+        var tx = ss.transactions[j];
+        if (tx && tx.isBusiness && Number.isFinite(tx.amountCents) &&
+            (tx.type === 'credit' || tx.type === 'debit')) {
+          var key = tx.type + '|' + dedupKey(tx);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (tx.type === 'credit') income += tx.amountCents;
+          else expense += tx.amountCents;
+        }
+      }
+    }
+  }
+  var extra = (Number.isFinite(extraDeductionCents) && extraDeductionCents > 0) ? extraDeductionCents : 0;
+  return income - expense - extra;
+}

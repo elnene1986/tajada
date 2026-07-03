@@ -6,15 +6,20 @@ import * as Sharing from 'expo-sharing';
 import { getSessions, deleteSession } from '../utils/storage';
 import { readBackupMeta, daysSince } from '../utils/backupMeta';
 import { getMileageState, totalMiles, totalDeduction, entriesForYear } from '../utils/mileage';
-import { deductionTotals, topDeductionCategories, EFFECTIVE_RATE } from '../utils/deductions';
+import { deductionTotals, topDeductionCategories, netProfitForTaxCents, EFFECTIVE_RATE } from '../utils/deductions';
 import { getSettings } from '../utils/settings';
+import { estimateTaxes, getTaxPrefs, DEFAULT_FED_RATE } from '../utils/taxEstimate';
+import { getHomeOffice, deductionCents as homeOfficeDeduction } from '../utils/homeOffice';
+import { nextDueDate, shiftForWeekend, formatDueDate, taxYearForDue } from '../utils/quarterlyReminders';
+import { safeHarborAnnualCents, perQuarterCents, quotaAfterPaid, paidForQuarter, paidTotal, getPayments, savePayment } from '../utils/estimatedPayments';
 import { categoryLabel } from '../utils/categories';
-import { fmtCents } from '../utils/money';
+import { fmtCents, dollarsToCents } from '../utils/money';
 import { useTheme } from '../theme';
 import brand from '../brand';
 import BrandLogo from '../components/BrandLogo';
 import ShareSummaryCard from '../components/ShareSummaryCard';
 import BankGuidePrompt from '../components/BankGuidePrompt';
+import EstimatedTaxCard from '../components/EstimatedTaxCard';
 import { t } from '../i18n';
 
 // Pick the freshness phrase. Returns { label, stale } so the link can
@@ -38,11 +43,19 @@ export default function HomeScreen({ navigation }) {
   // Effective rate for the counter's savings estimate — user-adjustable
   // in Settings (brief B3). Defaults to EFFECTIVE_RATE until loaded.
   var [effectiveRate, setEffectiveRate] = useState(EFFECTIVE_RATE);
+  // Inputs for the estimated-tax card (brief 07), loaded on focus.
+  var [fedRate, setFedRate] = useState(DEFAULT_FED_RATE);
+  var [lastYearTaxCents, setLastYearTaxCents] = useState(null);
+  var [homeOfficeCents, setHomeOfficeCents] = useState(0);
+  var [payments, setPayments] = useState([]);
 
   useFocusEffect(useCallback(function() {
     getSessions().then(setSessions);
     readBackupMeta().then(setBackupMeta);
-    getSettings().then(function(cfg) { setEffectiveRate(cfg.effectiveRate); });
+    getSettings().then(function(cfg) { setEffectiveRate(cfg.effectiveRate); setLastYearTaxCents(cfg.lastYearTaxCents); });
+    getTaxPrefs().then(function(p) { setFedRate(p.fedRate); });
+    getHomeOffice().then(function(ho) { setHomeOfficeCents(homeOfficeDeduction(ho.sqft)); });
+    getPayments().then(setPayments);
     // Load the current year's mileage summary so the Home pill can
     // show a live "120 mi · $84.00" hint instead of just a label.
     (async function() {
@@ -77,6 +90,35 @@ export default function HomeScreen({ navigation }) {
   // Off-screen ref to the ShareSummaryCard, captured on "Compartir".
   var shareCardRef = useRef(null);
   var thisYear = new Date().getFullYear();
+
+  // Brief 07 — "Próxima cuota estimada" card. Annual net business profit
+  // (income − expenses − mileage line 9 − home office line 30) drives the
+  // set-aside estimate; safe harbor caps it at 100% of last year's tax if
+  // the user entered that in Settings. The next installment subtracts what
+  // they've already marked paid for that quarter.
+  var mileageDeductionCents = dollarsToCents(mileageSummary.deduction);
+  var netForTaxCents = netProfitForTaxCents(sessions, mileageDeductionCents + homeOfficeCents);
+  var estimate = estimateTaxes(netForTaxCents, fedRate);
+  var annualTargetCents = safeHarborAnnualCents(estimate.totalCents, lastYearTaxCents);
+  var perQuarter = perQuarterCents(annualTargetCents);
+  var nextDue = nextDueDate(new Date());
+  var dueShifted = nextDue ? shiftForWeekend(nextDue.date) : null;
+  var dueTaxYear = nextDue ? taxYearForDue(nextDue) : null;
+  var paidForQ = nextDue ? paidForQuarter(payments, dueTaxYear, nextDue.quarter) : 0;
+  var quotaCents = quotaAfterPaid(perQuarter, paidForQ);
+  var paidTotalForYear = nextDue ? paidTotal(payments, dueTaxYear) : 0;
+  var usedSafeHarbor = Number.isFinite(lastYearTaxCents) && lastYearTaxCents > 0 && lastYearTaxCents < estimate.totalCents;
+  var showEstTax = estimate.totalCents > 0 && !!nextDue;
+
+  var markQuarterPaid = function() {
+    if (!nextDue) return;
+    savePayment({
+      taxYear: dueTaxYear,
+      quarter: nextDue.quarter,
+      amountCents: quotaCents,
+      paidDate: new Date().toISOString().slice(0, 10),
+    }).then(setPayments);
+  };
 
   // Render the off-screen card to a PNG and hand it to the OS share
   // sheet. Guards: expo-sharing may be unavailable (e.g. simulator);
@@ -197,6 +239,27 @@ export default function HomeScreen({ navigation }) {
             {t('counter.subtitle', { amount: fmtCents(deductions.estimatedSavingsCents) })}
           </Text>
         </TouchableOpacity>
+      )}
+
+      {/* Brief 07 — próxima cuota estimada. Sits directly under the
+          counter so Home reads as one money story: what you found (06),
+          what to set aside (07). Only when there's positive net profit. */}
+      {showEstTax && (
+        <EstimatedTaxCard
+          quarter={nextDue.quarter}
+          dueLabel={formatDueDate(dueShifted)}
+          cuotaCents={quotaCents}
+          netProfitCents={estimate.netProfitCents}
+          seTaxCents={estimate.seTaxCents}
+          fedTaxCents={estimate.fedTaxCents}
+          fedRatePct={Math.round(fedRate * 100)}
+          annualTotalCents={estimate.totalCents}
+          perQuarterCents={perQuarter}
+          paidTotalCents={paidTotalForYear}
+          usedSafeHarbor={usedSafeHarbor}
+          lastYearTaxCents={lastYearTaxCents}
+          onMarkPaid={markQuarterPaid}
+        />
       )}
 
       {/* Secondary affordances — backup + mileage. Both are

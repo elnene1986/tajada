@@ -12,6 +12,7 @@ import { fmtCents, centsToFixedString, dollarsToCents } from '../utils/money';
 import { estimateTaxes, fractionToPct, getTaxPrefs, setFedRate, FED_RATE_PRESETS, DEFAULT_FED_RATE, TAX_YEAR } from '../utils/taxEstimate';
 import { enableReminders, disableReminders, getReminderPrefs, nextDueDate, formatDueDate } from '../utils/quarterlyReminders';
 import { getHomeOffice, setHomeOfficeSqft, deductionCents as homeOfficeDeduction, MAX_SQFT } from '../utils/homeOffice';
+import { getPayments, paidTotal } from '../utils/estimatedPayments';
 import Paywall from '../components/Paywall';
 import ShareSheet from '../components/ShareSheet';
 import { PREPARER_URL } from '../config/links';
@@ -87,6 +88,9 @@ export default function SummaryScreen({ navigation, route }) {
   // Home-office simplified deduction. The square footage is held as a
   // string for the text input; the deduction is derived from it.
   var [homeSqft, setHomeSqft] = useState('');
+  // Estimated tax payments the user has marked paid (brief 07) — rendered
+  // as a table in the PDF, the record a CPA needs at filing time.
+  var [payments, setPayments] = useState([]);
 
   useEffect(function() { load(); }, [sessionId]);
   var load = async function() {
@@ -104,6 +108,9 @@ export default function SummaryScreen({ navigation, route }) {
       var ho = await getHomeOffice();
       setHomeSqft(ho.sqft > 0 ? String(ho.sqft) : '');
     } catch (e) { /* non-fatal — input stays empty */ }
+    try {
+      setPayments(await getPayments());
+    } catch (e) { /* non-fatal — no payments table */ }
     // Load the mileage for this session's tax year. Treat the
     // session as a single-year artifact for now; multi-year sessions
     // would need year-bucketing, which we can add when we have a
@@ -379,6 +386,22 @@ export default function SummaryScreen({ navigation, route }) {
           + '</table>'
           + '<div class="ex-row" style="margin-top:8px;font-size:10px;color:#999">' + tr('summary.pdfEstimateDisclaimer') + '</div>'
         ) : '')
+
+      // Estimated payments the user marked paid (brief 07) — the record a
+      // CPA needs at filing. Only for this tax year, only when any exist.
+      + (function() {
+          var yearPayments = payments.filter(function(p) { return p && p.taxYear === TAX_YEAR; });
+          if (yearPayments.length === 0) return '';
+          var rows = yearPayments.map(function(p) {
+            return '<tr><td class="td">' + tr('summary.pdfPaymentQ', { q: p.quarter }) + '</td><td class="td">' + (p.paidDate || '') + '</td><td class="td amt">' + fmt(p.amountCents) + '</td></tr>';
+          }).join('');
+          return '<div class="sec">' + tr('summary.pdfPaymentsTitle') + '</div>'
+            + '<table cellpadding="0" cellspacing="0" style="width:100%">'
+            + '<tr><th class="th">' + tr('summary.pdfPaymentQuarter') + '</th><th class="th">' + tr('summary.pdfPaymentDate') + '</th><th class="th th-r">' + tr('summary.pdfPaymentAmount') + '</th></tr>'
+            + rows
+            + '<tr class="tot"><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + tr('summary.pdfPaymentsTotal') + '</td><td class="amt">' + fmt(paidTotal(payments, TAX_YEAR)) + '</td></tr>'
+            + '</table>';
+        })()
 
       // Schedule C-ready category breakdown
       + (incGroups.length > 0 ? (

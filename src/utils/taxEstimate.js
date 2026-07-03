@@ -28,33 +28,22 @@
 
 import * as FileSystem from 'expo-file-system/legacy';
 import { writeAtomic } from './fsAtomic';
+import {
+  TAX_YEAR,
+  SE_TAXABLE_FRACTION,
+  SS_RATE,
+  MEDICARE_RATE,
+  SS_WAGE_BASE_CENTS,
+  FED_RATE_PRESETS,
+  DEFAULT_FED_RATE,
+} from './taxConstants2026';
 
-// ─── 2025 tax-year constants ──────────────────────────────────────
-//
-// ⚠️ ANNUAL ROLLOVER CHECKLIST (do this each year when the IRS/SSA
-// publish the new figures, usually late December):
-//   1. This file: bump TAX_YEAR, SS_WAGE_BASE_CENTS, and review
-//      FED_RATE_PRESETS against the new brackets.
-//   2. src/utils/mileage.js: bump DEFAULT_RATE_PER_MILE to the new IRS
-//      standard mileage rate.
-//   3. Nothing else hard-codes the year — SummaryScreen imports
-//      TAX_YEAR from here (single source of truth). Don't reintroduce a
-//      literal '2025' anywhere.
-//
-// TAX_YEAR is the single source of truth for the displayed/exported tax
-// year across the app. Keeping the figures named + dated makes the
-// annual bump a short, checklist-driven change rather than a hunt.
-export const TAX_YEAR = 2025;
-var SE_TAXABLE_FRACTION = 0.9235; // net earnings from self-employment
-var SS_RATE = 0.124;              // Social Security portion of SE tax
-var MEDICARE_RATE = 0.029;        // Medicare portion (no wage cap)
-var SS_WAGE_BASE_CENTS = 17610000; // $176,100 (2025) — SS portion cap
-
-// Federal marginal-rate presets offered in the UI. These mirror the
-// 2025 single-filer ordinary brackets a creator is most likely to land
-// in; the user picks the one closest to their situation.
-export const FED_RATE_PRESETS = [0.10, 0.12, 0.22, 0.24];
-export const DEFAULT_FED_RATE = 0.12;
+// The per-year constants now live in src/utils/taxConstants2026.js (brief
+// 07) so the annual rollover is a one-file change. They're RE-EXPORTED
+// here so this module's public API is unchanged — existing importers
+// (SummaryScreen, tests) keep importing TAX_YEAR / FED_RATE_PRESETS /
+// DEFAULT_FED_RATE from taxEstimate exactly as before.
+export { TAX_YEAR, FED_RATE_PRESETS, DEFAULT_FED_RATE };
 
 // ─── Core estimate ────────────────────────────────────────────────
 //

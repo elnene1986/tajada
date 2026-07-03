@@ -39,7 +39,10 @@ Notifications.setNotificationHandler({
 });
 
 var PREFS_FILE = FileSystem.documentDirectory + 'tajada_reminders.json';
-var NOTIFY_HOUR = 9; // 9:00 AM local on the due date
+var NOTIFY_HOUR = 9; // 9:00 AM local
+// Three nudges per deadline: a month out, a week out, and day-of. Four
+// deadlines × 3 = 12 scheduled max, well under the iOS 64-notification cap.
+var LEAD_DAYS = [30, 7, 0];
 
 // Spanish month names — RN's Intl support is patchy on Android (same
 // reason money.js formats by hand), so we don't rely on toLocaleString.
@@ -88,6 +91,36 @@ export function formatDueDate(date) {
   return date.getDate() + ' de ' + MONTHS_ES[date.getMonth()] + ' de ' + date.getFullYear();
 }
 
+// Weekend/holiday shift. The statutory installment date is the 15th; when
+// it lands on a Saturday, Sunday, or a federal holiday the IRS moves the
+// deadline to the next business day. Pass `holidays` as an array of
+// 'YYYY-MM-DD' strings (observed dates) to skip those too. All four of
+// TY2026's dates are weekdays, so this is a no-op this year — but it's
+// cheap and 2027+ will need it. Returns a new Date (never mutates input).
+export function shiftForWeekend(date, holidays) {
+  if (!date) return date;
+  var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  var set = Array.isArray(holidays) ? holidays : [];
+  function iso(x) {
+    return x.getFullYear() + '-' +
+      String(x.getMonth() + 1).padStart(2, '0') + '-' +
+      String(x.getDate()).padStart(2, '0');
+  }
+  var guard = 0;
+  while (guard < 14 && (d.getDay() === 0 || d.getDay() === 6 || set.indexOf(iso(d)) !== -1)) {
+    d.setDate(d.getDate() + 1);
+    guard++;
+  }
+  return d;
+}
+
+// The tax YEAR a due date belongs to. Q1-Q3 are in-year; Q4 is due the
+// following January, so it belongs to the prior calendar year's taxes.
+export function taxYearForDue(due) {
+  if (!due || !due.date) return null;
+  return due.quarter === 4 ? due.date.getFullYear() - 1 : due.date.getFullYear();
+}
+
 // ─── Permission ───────────────────────────────────────────────────
 async function ensurePermission() {
   try {
@@ -122,22 +155,32 @@ export async function enableReminders(perQuarterCents) {
   var scheduled = [];
   for (var i = 0; i < due.length; i++) {
     var d = due[i];
-    var fireAt = new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate(), NOTIFY_HOUR, 0, 0);
-    if (fireAt.getTime() <= Date.now()) continue;
-    try {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: t('reminders.notifTitle'),
-          body: t('reminders.notifBody', {
-            q: d.quarter,
-            date: formatDueDate(d.date),
-            amount: fmtCents(perQuarterCents),
-          }),
-        },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
-      });
-      scheduled.push(fireAt.toISOString());
-    } catch (e) { /* skip this one, keep the rest */ }
+    // Schedule against the business-day-shifted deadline; word the copy
+    // with the shifted date so we're never a day early.
+    var dueShifted = shiftForWeekend(d.date);
+    var dueLabel = formatDueDate(dueShifted);
+    for (var k = 0; k < LEAD_DAYS.length; k++) {
+      var lead = LEAD_DAYS[k];
+      var fireAt = new Date(dueShifted.getFullYear(), dueShifted.getMonth(), dueShifted.getDate() - lead, NOTIFY_HOUR, 0, 0);
+      if (fireAt.getTime() <= Date.now()) continue; // past → skip this nudge
+      var bodyKey = lead === 30 ? 'reminders.notif30Body'
+        : lead === 7 ? 'reminders.notif7Body'
+        : 'reminders.notifDayBody';
+      try {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: t('reminders.notifTitle'),
+            body: t(bodyKey, {
+              q: d.quarter,
+              date: dueLabel,
+              amount: fmtCents(perQuarterCents),
+            }),
+          },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
+        });
+        scheduled.push(fireAt.toISOString());
+      } catch (e) { /* skip this one, keep the rest */ }
+    }
   }
 
   var prefs = {

@@ -9,11 +9,12 @@
 //   3. Info — app version, privacy/support links, Backup shortcut.
 
 import React, { useState, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView, Linking } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Constants from 'expo-constants';
-import { getSettings, setEffectiveRate } from '../utils/settings';
+import { getSettings, setEffectiveRate, setLastYearTax } from '../utils/settings';
 import { RATE_PRESETS } from '../utils/deductions';
+import { parseToCents, centsToFixedString } from '../utils/money';
 import { PRIVACY_URL, SUPPORT_URL } from '../config/links';
 import { useTheme } from '../theme';
 import { t } from '../i18n';
@@ -29,14 +30,29 @@ export default function SettingsScreen({ navigation }) {
   var { colors, scheme, setOverride } = useTheme();
   var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [rate, setRate] = useState(null);
+  // Safe-harbor input (brief 07): last year's total tax, entered in
+  // dollars, stored as integer cents. Empty = not provided.
+  var [lastYearInput, setLastYearInput] = useState('');
 
   useFocusEffect(useCallback(function() {
-    getSettings().then(function(cfg) { setRate(cfg.effectiveRate); });
+    getSettings().then(function(cfg) {
+      setRate(cfg.effectiveRate);
+      setLastYearInput(cfg.lastYearTaxCents != null ? centsToFixedString(cfg.lastYearTaxCents) : '');
+    });
   }, []));
 
   var chooseRate = function(preset) {
     setRate(preset); // optimistic — the write is fire-and-forget below
     setEffectiveRate(preset);
+  };
+
+  var commitLastYear = function() {
+    var trimmed = (lastYearInput || '').trim();
+    if (trimmed === '') { setLastYearTax(null); return; }
+    var cents = parseToCents(trimmed);
+    if (!Number.isFinite(cents) || cents < 0) { setLastYearTax(null); setLastYearInput(''); return; }
+    setLastYearTax(cents);
+    setLastYearInput(centsToFixedString(cents));
   };
 
   var version = (Constants.expoConfig && Constants.expoConfig.version)
@@ -69,6 +85,27 @@ export default function SettingsScreen({ navigation }) {
         </View>
 
         <Text style={s.disclaimer}>{t('settings.rateDisclaimer')}</Text>
+
+        {/* Safe harbor (brief 07) — optional last-year tax. When set, the
+            estimated cuota is capped at 100% of it (the smaller of that
+            and the current estimate). */}
+        <Text style={[s.sectionLabel, { marginTop: 32 }]}>{t('settings.lastYearTitle')}</Text>
+        <Text style={s.sectionSub}>{t('settings.lastYearSub')}</Text>
+        <View style={s.inputWrap}>
+          <Text style={s.inputPrefix}>$</Text>
+          <TextInput
+            style={s.input}
+            value={lastYearInput}
+            onChangeText={setLastYearInput}
+            onEndEditing={commitLastYear}
+            onBlur={commitLastYear}
+            keyboardType="decimal-pad"
+            placeholder={t('settings.lastYearPlaceholder')}
+            placeholderTextColor={colors.textFaint}
+            returnKeyType="done"
+          />
+        </View>
+        <Text style={s.disclaimer}>{t('settings.lastYearNote')}</Text>
 
         {/* Appearance — Claro / Oscuro (brief 11; collapsed from three chips
             2026-07-02 per Pablo — "Sistema" was redundant with the default.
@@ -130,6 +167,9 @@ function makeStyles(colors) {
     chipTxt: { fontSize: 16, fontWeight: '700', color: colors.textSecondary },
     chipTxtOn: { color: colors.accentText },
     disclaimer: { fontSize: 11, color: colors.textFaint, lineHeight: 16 },
+    inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, paddingHorizontal: 14, marginBottom: 10 },
+    inputPrefix: { fontSize: 16, color: colors.textFaint, marginRight: 6 },
+    input: { flex: 1, fontSize: 16, color: colors.textPrimary, paddingVertical: 14 },
     infoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 8 },
     infoRowText: { fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
     infoRowChevron: { fontSize: 16, color: colors.textFaint },
