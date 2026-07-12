@@ -45,6 +45,7 @@ Revised 2026-07-01 after the Phase 0 feasibility review. Two corrections drove t
 
 - 2026-07-01 — Counter renamed "deducciones potenciales" (compliance posture; see brief 06)
 - 2026-07-01 — App language and PDF language are independent settings (brief 10)
+- 2026-07-11 — toggle discoverability: onboarding picker + persistent Home pill; quiet-affordance-only rejected after device test (brief 10)
 - 2026-07-01 — Plan-here/build-there workflow adopted
 - 2026-07-01 (Phase 0) — **JavaScript, not TypeScript.** Codebase is all JS; keep it that way. Brief `.ts` refs mean `.js`. (B1)
 - 2026-07-01 (Phase 0) — **Receipt capture v1 is manual-from-photo only** — photo as evidence, user types amount/merchant. Vision/LLM extraction deferred pending a backend decision (the app has no network layer today, by design). (B2)

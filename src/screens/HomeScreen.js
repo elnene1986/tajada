@@ -15,6 +15,7 @@ import { safeHarborAnnualCents, perQuarterCents, quotaAfterPaid, paidForQuarter,
 import { categoryLabel } from '../utils/categories';
 import { fmtCents, dollarsToCents } from '../utils/money';
 import { useTheme } from '../theme';
+import { useLocale } from '../i18n/LocaleContext';
 import brand from '../brand';
 import BrandLogo from '../components/BrandLogo';
 import ShareSummaryCard from '../components/ShareSummaryCard';
@@ -35,6 +36,7 @@ function backupFreshness(lastBackupAt) {
 
 export default function HomeScreen({ navigation }) {
   var { colors } = useTheme();
+  var { locale, setLocale } = useLocale();
   var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [sessions, setSessions] = useState([]);
   var [editing, setEditing] = useState(false);
@@ -188,6 +190,20 @@ export default function HomeScreen({ navigation }) {
   return (
     <View style={s.container}>
       <StatusBar barStyle="light-content" />
+
+      {/* Language pill (brief 10 discoverability, 2026-07-11) — quiet
+          ghost pill in the opposite corner from Settings. Shows the
+          language you'd switch TO; one tap flips the app language through
+          the same setAppLocale path Settings uses. Kept outline-only so it
+          never competes with the logo or the deduction counter. */}
+      <TouchableOpacity
+        style={s.langPill}
+        onPress={function() { setLocale(locale === 'es' ? 'en' : 'es'); }}
+        activeOpacity={0.7}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Text style={s.langPillTxt}>{locale === 'es' ? 'EN' : 'ES'}</Text>
+      </TouchableOpacity>
 
       {/* Settings — the home for adjustable rate + info/links (brief B3).
           Kept as a quiet top-right affordance so it doesn't compete with
@@ -373,6 +389,10 @@ function makeStyles(colors) {
   offscreenCard: { position: 'absolute', left: -9999, top: 0 },
   settingsBtn: { position: 'absolute', top: 52, right: 18, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.heroChip, zIndex: 10 },
   settingsBtnTxt: { fontSize: 11, color: colors.heroTextMuted, fontWeight: '600', letterSpacing: 0.3 },
+  // Ghost pill — transparent fill, thin faint-ink border — so it reads as
+  // a control without pulling focus. Works on both paper and near-black.
+  langPill: { position: 'absolute', top: 52, left: 18, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.heroTextDim, backgroundColor: 'transparent', zIndex: 10 },
+  langPillTxt: { fontSize: 11, color: colors.heroTextMuted, fontWeight: '700', letterSpacing: 1 },
   header: { alignItems: 'center', marginBottom: 18 },
   logoRow: { marginBottom: 14 },
   brand: { fontSize: 34, color: colors.heroText, letterSpacing: -0.8 },

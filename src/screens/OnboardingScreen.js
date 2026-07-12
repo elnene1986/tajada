@@ -304,17 +304,26 @@ export default function OnboardingScreen({ onDone }) {
     <View style={s.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* Quiet EN affordance (brief 10) — for the English-default user who
-          landed here in Spanish. Only on the welcome slide; shows the OTHER
-          language's name and flips the whole flow on tap. */}
+      {/* Language choice (brief 10, 2026-07-11) — an explicit but compact
+          ES/EN pick on the welcome slide, Español preselected (Spanish is
+          the visual default). Picking one applies to the rest of the flow
+          immediately and persists as appLocale. A choice, not a fork. */}
       {current === 0 && (
-        <TouchableOpacity
-          style={s.langToggle}
-          onPress={function() { setLocale(locale === 'es' ? 'en' : 'es'); }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={s.langToggleTxt}>{locale === 'es' ? t('settings.langEn') : t('settings.langEs')}</Text>
-        </TouchableOpacity>
+        <View style={s.langChoice}>
+          {[['es', 'settings.langEs'], ['en', 'settings.langEn']].map(function(pair) {
+            var active = locale === pair[0];
+            return (
+              <TouchableOpacity
+                key={pair[0]}
+                style={[s.langChip, active && s.langChipOn]}
+                onPress={function() { setLocale(pair[0]); }}
+                activeOpacity={0.85}
+              >
+                <Text style={[s.langChipTxt, active && s.langChipTxtOn]}>{t(pair[1])}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       )}
 
       <FlatList
@@ -381,7 +390,10 @@ function makeStyles(colors) {
   nextTxt: { fontSize: 16, fontWeight: '600', color: colors.accentText },
   skipBtn: { marginTop: 16 },
   skipTxt: { fontSize: 14, color: colors.heroTextLabel },
-  langToggle: { position: 'absolute', top: 56, right: 24, zIndex: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.heroChip },
-  langToggleTxt: { fontSize: 12, fontWeight: '700', letterSpacing: 0.3, color: colors.heroTextMuted },
+  langChoice: { position: 'absolute', top: 56, left: 0, right: 0, zIndex: 10, flexDirection: 'row', justifyContent: 'center' },
+  langChip: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.heroTextDim, marginHorizontal: 4 },
+  langChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  langChipTxt: { fontSize: 13, fontWeight: '600', letterSpacing: 0.2, color: colors.heroTextMuted },
+  langChipTxtOn: { color: colors.accentText, fontWeight: '700' },
   });
 }
