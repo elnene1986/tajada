@@ -16,6 +16,17 @@ Mechanics, within the stack: a plain JS string table — `strings.es.js` / `stri
 
 **The English copy is a rewrite, not a translation.** Brief 03's voice rules (short, lowercase-feeling, present tense, never explain the joke) apply in English too, and machine-translated warmth reads as neither. "Tajada lista. Empacada." becomes something like "Packed and ready." — same restraint, native rhythm. Brand moments keep their Spanish: the app is still *Tajada*, the home line can stay "Tu tajada. Limpia, contada, tuya." with an English subtitle, and words like *tajada* itself never translate. English UI with Spanish soul, not a bleached second app.
 
+> **Pre-build audit (2026-07-11).** Verified against main at 8825e94 (brief 07 merged):
+>
+> - `src/i18n/index.js` (26 lines): `t(key, params)` is a pure lookup over a static `import es from './es.json'`. Missing key returns the key itself. No locale state anywhere.
+> - `src/i18n/es.json`: 603 lines, ~500 keys after brief 07. This is the canonical set `en.json` is rewritten against.
+> - **20 files import t(), and three are NOT React components:** `src/parsers/index.js` (source/format labels, fallback descriptions), `src/utils/categories.js` (category names + tips), `src/utils/quarterlyReminders.js` (notification copy). A pure React-context solution breaks these — t() must stay callable from plain modules. Pattern: module-level mutable locale + a context whose only job is re-rendering components.
+> - Notification caveat: quarterlyReminders schedules copy ahead of time, so a language toggle doesn't retroactively change already-scheduled notifications. Accept and document; don't reschedule on toggle.
+> - Settings plumbing ready: `tajada_settings.json` via `src/utils/settings.js` (validator-per-pref pattern, atomic writes, serialized persist queue since 8825e94 — new prefs must go through it). Chip-row UI pattern to copy: the Claro/Oscuro selector in SettingsScreen.
+> - PDF: one large HTML string in SummaryScreen (~lines 297–455), mixing t() calls with Spanish literals. Every literal must move to the tables, looked up with an explicit locale (`tIn(locale, key, params)`) so PDF language stays independent of UI language.
+> - No `expo-localization` needed: default is 'es', device locale never overrides a manual pick, and the first-launch EN affordance covers English-default users.
+> - en.json fallback decision: a missing English key falls back to the *Spanish string* (graceful in production), not the raw key — and a jest check compares the two key sets so gaps are caught in CI, not by users.
+
 ## English PDF export
 
 One toggle on the export screen: `PDF en español / in English`, defaulting to the app language, remembered per export. Everything else about brief 04 holds — same layout, same KPI cards, same signature block ("Reviewed by · Date · Preparer").
