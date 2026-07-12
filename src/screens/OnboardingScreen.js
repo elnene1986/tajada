@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { seedRules } from '../utils/rules';
 import { seedsForSelections } from '../utils/platformSeeds';
 import { useTheme } from '../theme';
+import { useLocale } from '../i18n/LocaleContext';
 import brand from '../brand';
 import BrandLogo from '../components/BrandLogo';
 import { t } from '../i18n';
@@ -17,33 +18,18 @@ var width = Dimensions.get('window').width;
 // explains the feature (platform-aware merchant rules) and gathers the
 // data we need to seed those rules. Keeps the user in one continuous
 // flow instead of bouncing out to a settings screen.
-var slides = [
-  {
-    title: t('onboarding.introTitle'),
-    sub: t('onboarding.introSub', { brand: brand.displayName }),
-    graphic: 'welcome',
-  },
-  {
-    title: t('onboarding.slide1Title'),
-    sub: t('onboarding.slide1Sub', { brand: brand.displayName }),
-    graphic: 'upload',
-  },
-  {
-    title: t('onboarding.slide2Title'),
-    sub: t('onboarding.slide2Sub', { brand: brand.displayName }),
-    graphic: 'toggle',
-  },
-  {
-    title: t('onboarding.slide3Title'),
-    sub: t('onboarding.slide3Sub'),
-    graphic: 'export',
-  },
-  {
-    title: t('onboarding.slide4Title'),
-    sub: t('onboarding.slide4Sub', { brand: brand.displayName }),
-    graphic: 'platforms',
-  },
-];
+//
+// Built at render (not module load) so the copy follows the active
+// language — the welcome slide carries a quiet EN affordance that flips it.
+function buildSlides() {
+  return [
+    { title: t('onboarding.introTitle'),  sub: t('onboarding.introSub', { brand: brand.displayName }),  graphic: 'welcome' },
+    { title: t('onboarding.slide1Title'), sub: t('onboarding.slide1Sub', { brand: brand.displayName }), graphic: 'upload' },
+    { title: t('onboarding.slide2Title'), sub: t('onboarding.slide2Sub', { brand: brand.displayName }), graphic: 'toggle' },
+    { title: t('onboarding.slide3Title'), sub: t('onboarding.slide3Sub'),                                graphic: 'export' },
+    { title: t('onboarding.slide4Title'), sub: t('onboarding.slide4Sub', { brand: brand.displayName }), graphic: 'platforms' },
+  ];
+}
 
 // Platforms the user can choose. Keys here must match the keys
 // in platformSeeds.PLATFORM_SEEDS so the rule seeding can look them
@@ -54,7 +40,7 @@ var slides = [
 // Apple review temperature without changing what the app supports.
 // OnlyFans and Fanvue remain in the list; they just aren't the first
 // thing a reviewer sees in screenshots.
-var PLATFORM_OPTIONS = [
+function platformOptions() { return [
   { key: 'patreon',  label: 'Patreon' },
   { key: 'substack', label: 'Substack' },
   { key: 'etsy',     label: 'Etsy' },
@@ -70,7 +56,7 @@ var PLATFORM_OPTIONS = [
   { key: 'gigwork',  label: t('onboarding.platform.gigwork') },
   { key: 'onlyfans', label: 'OnlyFans' },
   { key: 'fanvue',   label: 'Fanvue / Fansly' },
-];
+]; }
 
 // NOTE: the Graphic components below are bespoke marketing illustrations
 // (mock file badges, the toggle demo, the mini PDF preview). All fills are
@@ -182,7 +168,7 @@ function Graphic({ type, selections, toggleSelection }) {
   if (type === 'platforms') {
     return (
       <View style={g.platformBox}>
-        {PLATFORM_OPTIONS.map(function(opt) {
+        {platformOptions().map(function(opt) {
           var active = selections.indexOf(opt.key) !== -1;
           return (
             <TouchableOpacity
@@ -270,7 +256,10 @@ export async function markOnboardingDone() {
 
 export default function OnboardingScreen({ onDone }) {
   var { colors } = useTheme();
+  var { locale, setLocale } = useLocale();
   var s = useMemo(function() { return makeStyles(colors); }, [colors]);
+  // Rebuild the copy when the language flips (via the corner EN affordance).
+  var slides = useMemo(function() { return buildSlides(); }, [locale]);
   var [current, setCurrent] = useState(0);
   var [selections, setSelections] = useState([]);
   var flatRef = useRef(null);
@@ -314,6 +303,19 @@ export default function OnboardingScreen({ onDone }) {
   return (
     <View style={s.container}>
       <StatusBar barStyle="light-content" />
+
+      {/* Quiet EN affordance (brief 10) — for the English-default user who
+          landed here in Spanish. Only on the welcome slide; shows the OTHER
+          language's name and flips the whole flow on tap. */}
+      {current === 0 && (
+        <TouchableOpacity
+          style={s.langToggle}
+          onPress={function() { setLocale(locale === 'es' ? 'en' : 'es'); }}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Text style={s.langToggleTxt}>{locale === 'es' ? t('settings.langEn') : t('settings.langEs')}</Text>
+        </TouchableOpacity>
+      )}
 
       <FlatList
         ref={flatRef}
@@ -379,5 +381,7 @@ function makeStyles(colors) {
   nextTxt: { fontSize: 16, fontWeight: '600', color: colors.accentText },
   skipBtn: { marginTop: 16 },
   skipTxt: { fontSize: 14, color: colors.heroTextLabel },
+  langToggle: { position: 'absolute', top: 56, right: 24, zIndex: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.heroChip },
+  langToggleTxt: { fontSize: 12, fontWeight: '700', letterSpacing: 0.3, color: colors.heroTextMuted },
   });
 }

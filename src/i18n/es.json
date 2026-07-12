@@ -86,6 +86,10 @@
   "settings.themeSystem": "Sistema",
   "settings.themeLight": "Claro",
   "settings.themeDark": "Oscuro",
+  "settings.langTitle": "Idioma",
+  "settings.langSub": "Elige el idioma de la app. El PDF se puede exportar en otro idioma desde el resumen.",
+  "settings.langEs": "Español",
+  "settings.langEn": "English",
   "settings.infoTitle": "Información",
   "settings.backupLink": "Respaldo cifrado",
   "settings.privacyLink": "Política de privacidad",
@@ -498,6 +502,7 @@
   "summary.exportPdf": "Exportar PDF",
   "summary.saveOnlyPdf": "Solo guardar el PDF",
   "summary.exportCsv": "Exportar CSV",
+  "summary.pdfLangLabel": "Idioma del PDF",
   "summary.sendToPreparer": "Enviar a tu preparador",
   "summary.markDone": "Marcar como listo",
 

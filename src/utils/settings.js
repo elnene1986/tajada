@@ -8,6 +8,10 @@
 //     math takes the rate as an argument.
 //   • themeOverride — 'system' | 'light' | 'dark' (brief 11 dark mode).
 //     'system' follows the device; an explicit pick always wins.
+//   • appLocale — 'es' | 'en' (brief 10). Default 'es'; a manual pick
+//     always wins (device locale never overrides it).
+//   • pdfLocale — 'es' | 'en' | null. The exported-PDF language, kept
+//     INDEPENDENT of appLocale. null = "follow the app language".
 //
 // Same persistence shape as homeOffice.js / mileage.js: one small JSON
 // file in documentDirectory, written atomically, tolerant of a missing
@@ -26,6 +30,19 @@ function cleanTheme(mode) {
   return THEME_MODES.indexOf(mode) === -1 ? DEFAULT_THEME : mode;
 }
 
+export var LOCALES = ['es', 'en'];
+export var DEFAULT_LOCALE = 'es';
+
+function cleanLocale(v) {
+  return LOCALES.indexOf(v) === -1 ? DEFAULT_LOCALE : v;
+}
+
+// pdfLocale is nullable — null means "follow the app language". Only a
+// valid locale string sticks; anything else clears back to null.
+function cleanPdfLocale(v) {
+  return LOCALES.indexOf(v) === -1 ? null : v;
+}
+
 // Last year's total tax (integer cents), for the safe-harbor path (brief
 // 07). null means "not provided" — the estimate then uses the current
 // year only. Negative/junk normalizes to null.
@@ -38,16 +55,18 @@ function cleanLastYear(v) {
 export async function getSettings() {
   try {
     var info = await FileSystem.getInfoAsync(SETTINGS_FILE);
-    if (!info.exists) return { effectiveRate: EFFECTIVE_RATE, themeOverride: DEFAULT_THEME, lastYearTaxCents: null };
+    if (!info.exists) return { effectiveRate: EFFECTIVE_RATE, themeOverride: DEFAULT_THEME, lastYearTaxCents: null, appLocale: DEFAULT_LOCALE, pdfLocale: null };
     var parsed = JSON.parse(await FileSystem.readAsStringAsync(SETTINGS_FILE));
     var r = Number(parsed && parsed.effectiveRate);
     return {
       effectiveRate: (isFinite(r) && r > 0 && r < 1) ? r : EFFECTIVE_RATE,
       themeOverride: cleanTheme(parsed && parsed.themeOverride),
       lastYearTaxCents: cleanLastYear(parsed && parsed.lastYearTaxCents),
+      appLocale: cleanLocale(parsed && parsed.appLocale),
+      pdfLocale: cleanPdfLocale(parsed && parsed.pdfLocale),
     };
   } catch (e) {
-    return { effectiveRate: EFFECTIVE_RATE, themeOverride: DEFAULT_THEME, lastYearTaxCents: null };
+    return { effectiveRate: EFFECTIVE_RATE, themeOverride: DEFAULT_THEME, lastYearTaxCents: null, appLocale: DEFAULT_LOCALE, pdfLocale: null };
   }
 }
 
@@ -69,6 +88,18 @@ export async function setThemeOverride(mode) {
 // 07). Pass null / a negative / junk to CLEAR it. Returns the saved shape.
 export async function setLastYearTax(cents) {
   return persist({ lastYearTaxCents: cleanLastYear(cents) });
+}
+
+// Persist the app UI language ('es' | 'en'). Invalid input falls back to
+// the default. Returns the saved shape.
+export async function setAppLocale(locale) {
+  return persist({ appLocale: cleanLocale(locale) });
+}
+
+// Persist the exported-PDF language ('es' | 'en'), independent of the app
+// language. Pass null / junk to reset to "follow the app". Returns saved shape.
+export async function setPdfLocale(locale) {
+  return persist({ pdfLocale: cleanPdfLocale(locale) });
 }
 
 // Merge a patch over current settings and write atomically, so setting

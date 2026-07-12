@@ -16,6 +16,7 @@ import OnboardingScreen, { hasSeenOnboarding } from './src/screens/OnboardingScr
 import DisclaimerModal from './src/components/DisclaimerModal';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { ThemeProvider, useTheme } from './src/theme';
+import { LocaleProvider, useLocale } from './src/i18n/LocaleContext';
 import { t } from './src/i18n';
 
 var DISCLAIMER_FLAG = FileSystem.documentDirectory + 'disclaimer_seen.flag';
@@ -47,6 +48,12 @@ function MainApp() {
   // The NavigationContainer theme sets the background BEHIND screens too,
   // so there's no light flash during transitions in dark mode.
   var { colors, scheme } = useTheme();
+  // Re-render header titles (computed via t() below) on a language switch,
+  // and remount the navigator via key={locale} so already-mounted screens
+  // pick up the new strings. ponytail: remount resets nav to Home on
+  // toggle — acceptable for a rare, deliberate global setting, and cheaper
+  // than making all 20 screens subscribe to the locale context.
+  var { locale } = useLocale();
   var base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   var navTheme = {
     ...base,
@@ -62,6 +69,7 @@ function MainApp() {
   return (
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator
+        key={locale}
         initialRouteName="Home"
         screenOptions={{
           headerStyle: { backgroundColor: colors.screenBg },
@@ -132,7 +140,9 @@ function AppInner() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppInner />
+      <LocaleProvider>
+        <AppInner />
+      </LocaleProvider>
     </ThemeProvider>
   );
 }

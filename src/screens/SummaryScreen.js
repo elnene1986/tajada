@@ -4,8 +4,8 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getSessions, saveSession } from '../utils/storage';
-import { categoryByKey } from '../utils/categories';
-import { sourceLabel } from '../parsers';
+import { categoryByKeyIn } from '../utils/categories';
+import { sourceLabel, sourceLabelIn } from '../parsers';
 import { isUnlocked } from '../utils/unlock';
 import { getMileageState, totalMiles, totalDeduction, entriesForYear } from '../utils/mileage';
 import { fmtCents, centsToFixedString, dollarsToCents } from '../utils/money';
@@ -17,11 +17,14 @@ import Paywall from '../components/Paywall';
 import ShareSheet from '../components/ShareSheet';
 import { PREPARER_URL } from '../config/links';
 import { DEMO_BUILD } from '../config/demo';
+import { getSettings, setPdfLocale } from '../utils/settings';
 import { useTheme } from '../theme';
+import { useLocale } from '../i18n/LocaleContext';
 import brand from '../brand';
 // `t` is the transactions array in this screen, so the i18n helper is
-// imported under the alias `tr`.
-import { t as tr } from '../i18n';
+// imported under the alias `tr`. `tIn` is the explicit-locale lookup the
+// PDF uses so the document language stays independent of the UI (brief 10).
+import { t as tr, tIn } from '../i18n';
 
 // Money formatter — takes integer cents. Local alias kept so we don't
 // have to rewrite every call site that already says fmt(x.amountCents).
@@ -30,16 +33,17 @@ var fmt = fmtCents;
 // Group a list of transactions by their creator category. Returns
 // an array of { key, label, schedC, total, count } sorted descending
 // by total. Uncategorized rows collapse into a single bucket so the
-// PDF never hides them.
-function groupByCategory(transactions) {
+// PDF never hides them. Labels resolve in `locale` (the PDF language),
+// so the breakdown reads in the document's language, not the UI's.
+function groupByCategory(transactions, locale) {
   var buckets = {};
   transactions.forEach(function(t) {
     var key = t.category || 'uncategorized';
     if (!buckets[key]) {
-      var meta = categoryByKey(t.category);
+      var meta = categoryByKeyIn(locale, t.category);
       buckets[key] = {
         key: key,
-        label: meta ? meta.label : tr('category.uncategorized'),
+        label: meta ? meta.label : tIn(locale, 'category.uncategorized'),
         schedC: meta ? meta.schedC : '',
         total: 0,
         count: 0,
@@ -54,7 +58,13 @@ function groupByCategory(transactions) {
 
 export default function SummaryScreen({ navigation, route }) {
   var { colors } = useTheme();
+  var { locale: appLocale } = useLocale();
   var s = useMemo(function() { return makeStyles(colors); }, [colors]);
+  // Exported-PDF language (brief 10) — INDEPENDENT of the app language.
+  // null = "follow the app"; a chip pick persists and is remembered per
+  // export. The effective locale is derived below.
+  var [pdfLocalePref, setPdfLocalePref] = useState(null);
+  var pdfLocale = pdfLocalePref || appLocale;
   var sessionId = route.params.sessionId;
   var [session, setSession] = useState(null);
 
@@ -111,6 +121,10 @@ export default function SummaryScreen({ navigation, route }) {
     try {
       setPayments(await getPayments());
     } catch (e) { /* non-fatal — no payments table */ }
+    try {
+      var cfg = await getSettings();
+      setPdfLocalePref(cfg.pdfLocale); // null → follows the app language
+    } catch (e) { /* non-fatal — PDF follows the app language */ }
     // Load the mileage for this session's tax year. Treat the
     // session as a single-year artifact for now; multi-year sessions
     // would need year-bucketing, which we can add when we have a
@@ -206,6 +220,13 @@ export default function SummaryScreen({ navigation, route }) {
     try { await setFedRate(rate); } catch (e) { /* in-memory value stands */ }
   };
 
+  // PDF export language (brief 10) — independent of the app language,
+  // remembered per export. Optimistic; the write is fire-and-forget.
+  var choosePdfLocale = function(loc) {
+    setPdfLocalePref(loc);
+    try { setPdfLocale(loc); } catch (e) { /* in-memory value stands */ }
+  };
+
   // Suggested per-quarter installment = current set-aside estimate ÷ 4.
   var perQuarterCents = Math.round(estimate.totalCents / 4);
   var nextDue = nextDueDate(new Date());
@@ -252,27 +273,32 @@ export default function SummaryScreen({ navigation, route }) {
   var exportPDF = async function() {
     var today = new Date();
     var dateStr = (today.getMonth()+1) + '/' + today.getDate() + '/' + today.getFullYear();
+    // Document-language lookup (brief 10) — every literal in the PDF HTML
+    // reads through P so the exported document's language is whatever the
+    // user chose for the PDF, independent of the app UI language.
+    var P = function(key, params) { return tIn(pdfLocale, key, params); };
+    var srcLabel = function(key) { return sourceLabelIn(pdfLocale, key); };
 
     var incRows = bInc.map(function(x) {
-      return '<tr><td class="td">' + x.date + '</td><td class="td">' + x.description + '</td><td class="td" style="color:#888">' + sourceLabel(x.source) + '</td><td class="td amt" style="color:#059669">+' + fmt(x.amountCents) + '</td></tr>';
+      return '<tr><td class="td">' + x.date + '</td><td class="td">' + x.description + '</td><td class="td" style="color:#888">' + srcLabel(x.source) + '</td><td class="td amt" style="color:#059669">+' + fmt(x.amountCents) + '</td></tr>';
     }).join('');
 
     var expRows = bExp.map(function(x) {
-      return '<tr><td class="td">' + x.date + '</td><td class="td">' + x.description + '</td><td class="td" style="color:#888">' + sourceLabel(x.source) + '</td><td class="td amt" style="color:#DC2626">-' + fmt(x.amountCents) + '</td></tr>';
+      return '<tr><td class="td">' + x.date + '</td><td class="td">' + x.description + '</td><td class="td" style="color:#888">' + srcLabel(x.source) + '</td><td class="td amt" style="color:#DC2626">-' + fmt(x.amountCents) + '</td></tr>';
     }).join('');
 
     // Category breakdown — the creator-specific addition. Each row
     // totals one category and shows its Schedule C line reference so
     // a user or their preparer can transcribe directly to the return.
-    var incGroups = groupByCategory(bInc);
-    var expGroups = groupByCategory(bExp);
+    var incGroups = groupByCategory(bInc, pdfLocale);
+    var expGroups = groupByCategory(bExp, pdfLocale);
 
     function groupRowsHtml(groups, color) {
       return groups.map(function(g) {
         return '<tr>'
           + '<td class="td" style="font-weight:600">' + g.label + '</td>'
           + '<td class="td" style="color:#888;font-size:10px">' + (g.schedC || '') + '</td>'
-          + '<td class="td" style="color:#666;text-align:right">' + tr('summary.pdfTxnSuffix', { count: g.count }) + '</td>'
+          + '<td class="td" style="color:#666;text-align:right">' + P('summary.pdfTxnSuffix', { count: g.count }) + '</td>'
           + '<td class="td amt" style="color:' + color + '">' + fmt(g.total) + '</td>'
           + '</tr>';
       }).join('');
@@ -328,7 +354,7 @@ export default function SummaryScreen({ navigation, route }) {
       + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border-bottom:1px solid #E2E8F0"><tr><td style="padding:28px 32px;background-color:#FFFFFF">'
       + brandMark
       + brandWordmark
-      + '<div style="color:#94A3B8;font-size:10px;letter-spacing:1.5px;margin-top:10px;font-weight:600">' + tr('summary.pdfReportLabel', { year: taxYear }) + '</div>'
+      + '<div style="color:#94A3B8;font-size:10px;letter-spacing:1.5px;margin-top:10px;font-weight:600">' + P('summary.pdfReportLabel', { year: taxYear }) + '</div>'
       + '</td></tr></table>'
       + '</div>'
 
@@ -336,28 +362,28 @@ export default function SummaryScreen({ navigation, route }) {
 
       // Summary cards
       + '<table class="cards" cellpadding="0" cellspacing="8" style="width:100%"><tr>'
-      + '<td style="background-color:#ECFDF5;width:33%"><h4 style="color:#065F46">' + tr('summary.pdfBizIncome') + '</h4><p style="color:#059669">' + fmt(totInc) + '</p></td>'
-      + '<td style="background-color:#FEF2F2;width:33%"><h4 style="color:#991B1B">' + tr('summary.pdfBizExpenses') + '</h4><p style="color:#DC2626">' + fmt(totExp) + '</p></td>'
-      + '<td style="background-color:#EFF6FF;width:33%"><h4 style="color:#1E40AF">' + tr('summary.pdfNetProfit') + '</h4><p style="color:' + (net >= 0 ? '#2563EB' : '#DC2626') + '">' + (net < 0 ? '-' : '') + fmt(Math.abs(net)) + '</p></td>'
+      + '<td style="background-color:#ECFDF5;width:33%"><h4 style="color:#065F46">' + P('summary.pdfBizIncome') + '</h4><p style="color:#059669">' + fmt(totInc) + '</p></td>'
+      + '<td style="background-color:#FEF2F2;width:33%"><h4 style="color:#991B1B">' + P('summary.pdfBizExpenses') + '</h4><p style="color:#DC2626">' + fmt(totExp) + '</p></td>'
+      + '<td style="background-color:#EFF6FF;width:33%"><h4 style="color:#1E40AF">' + P('summary.pdfNetProfit') + '</h4><p style="color:' + (net >= 0 ? '#2563EB' : '#DC2626') + '">' + (net < 0 ? '-' : '') + fmt(Math.abs(net)) + '</p></td>'
       + '</tr></table>'
 
       // Excluded
-      + '<div class="ex"><h4>' + tr('summary.pdfExcludedHeader') + '</h4>'
-      + '<div class="ex-row">' + tr('summary.pdfPersonalIncome', { amount: fmt(exInc), count: t.filter(function(x) { return x.type === 'credit' && !x.isBusiness; }).length }) + '</div>'
-      + '<div class="ex-row">' + tr('summary.pdfPersonalExpenses', { amount: fmt(exExp), count: t.filter(function(x) { return x.type === 'debit' && !x.isBusiness; }).length }) + '</div>'
+      + '<div class="ex"><h4>' + P('summary.pdfExcludedHeader') + '</h4>'
+      + '<div class="ex-row">' + P('summary.pdfPersonalIncome', { amount: fmt(exInc), count: t.filter(function(x) { return x.type === 'credit' && !x.isBusiness; }).length }) + '</div>'
+      + '<div class="ex-row">' + P('summary.pdfPersonalExpenses', { amount: fmt(exExp), count: t.filter(function(x) { return x.type === 'debit' && !x.isBusiness; }).length }) + '</div>'
       + '</div>'
 
       // Mileage — Schedule C Line 9. Only render if the user actually
       // logged trips this year; an empty section in the PDF would
       // just be noise.
       + (mileage.count > 0 ? (
-          '<div class="sec">' + tr('summary.mileageSectionTitle') + '</div>'
+          '<div class="sec">' + P('summary.mileageSectionTitle') + '</div>'
           + '<div class="ex">'
           + '<div class="ex-row" style="font-size:13px;color:#111;font-weight:600">'
-          + tr('summary.mileageLine', { miles: String(mileage.miles), rate: mileage.rate.toFixed(3), deduction: fmt(mileage.deduction) })
+          + P('summary.mileageLine', { miles: String(mileage.miles), rate: mileage.rate.toFixed(3), deduction: fmt(mileage.deduction) })
           + '</div>'
           + '<div class="ex-row" style="margin-top:6px">'
-          + tr('summary.mileageNote', { count: mileage.count, year: mileage.year })
+          + P('summary.mileageNote', { count: mileage.count, year: mileage.year })
           + '</div>'
           + '</div>'
         ) : '')
@@ -365,12 +391,12 @@ export default function SummaryScreen({ navigation, route }) {
       // Home office — Schedule C Line 30 (simplified method). Only
       // printed when the user entered square footage.
       + (homeOfficeCents > 0 ? (
-          '<div class="sec">' + tr('homeOffice.pdfTitle') + '</div>'
+          '<div class="sec">' + P('homeOffice.pdfTitle') + '</div>'
           + '<div class="ex">'
           + '<div class="ex-row" style="font-size:13px;color:#111;font-weight:600">'
-          + tr('homeOffice.pdfLine', { sqft: Math.min(parseInt(homeSqft, 10) || 0, MAX_SQFT), amount: fmt(homeOfficeCents) })
+          + P('homeOffice.pdfLine', { sqft: Math.min(parseInt(homeSqft, 10) || 0, MAX_SQFT), amount: fmt(homeOfficeCents) })
           + '</div>'
-          + '<div class="ex-row" style="margin-top:6px">' + tr('homeOffice.pdfNote') + '</div>'
+          + '<div class="ex-row" style="margin-top:6px">' + P('homeOffice.pdfNote') + '</div>'
           + '</div>'
         ) : '')
 
@@ -378,13 +404,13 @@ export default function SummaryScreen({ navigation, route }) {
       // estimate (not a return, not advice). Only printed when there's
       // positive net profit to tax.
       + (estimate.totalCents > 0 ? (
-          '<div class="sec">' + tr('summary.pdfEstimateTitle') + '</div>'
+          '<div class="sec">' + P('summary.pdfEstimateTitle') + '</div>'
           + '<table cellpadding="0" cellspacing="0" style="width:100%">'
-          + '<tr><td class="td">' + tr('summary.pdfEstimateSeTax') + '</td><td class="td amt">' + fmt(estimate.seTaxCents) + '</td></tr>'
-          + '<tr><td class="td">' + tr('summary.pdfEstimateFedTax', { pct: Math.round(estimate.fedRate * 100) }) + '</td><td class="td amt">' + fmt(estimate.fedTaxCents) + '</td></tr>'
-          + '<tr class="tot"><td>' + tr('summary.pdfEstimateTotal') + '</td><td class="amt" style="color:#C99A2C">' + fmt(estimate.totalCents) + '</td></tr>'
+          + '<tr><td class="td">' + P('summary.pdfEstimateSeTax') + '</td><td class="td amt">' + fmt(estimate.seTaxCents) + '</td></tr>'
+          + '<tr><td class="td">' + P('summary.pdfEstimateFedTax', { pct: Math.round(estimate.fedRate * 100) }) + '</td><td class="td amt">' + fmt(estimate.fedTaxCents) + '</td></tr>'
+          + '<tr class="tot"><td>' + P('summary.pdfEstimateTotal') + '</td><td class="amt" style="color:#C99A2C">' + fmt(estimate.totalCents) + '</td></tr>'
           + '</table>'
-          + '<div class="ex-row" style="margin-top:8px;font-size:10px;color:#999">' + tr('summary.pdfEstimateDisclaimer') + '</div>'
+          + '<div class="ex-row" style="margin-top:8px;font-size:10px;color:#999">' + P('summary.pdfEstimateDisclaimer') + '</div>'
         ) : '')
 
       // Estimated payments the user marked paid (brief 07) — the record a
@@ -393,53 +419,53 @@ export default function SummaryScreen({ navigation, route }) {
           var yearPayments = payments.filter(function(p) { return p && p.taxYear === TAX_YEAR; });
           if (yearPayments.length === 0) return '';
           var rows = yearPayments.map(function(p) {
-            return '<tr><td class="td">' + tr('summary.pdfPaymentQ', { q: p.quarter }) + '</td><td class="td">' + (p.paidDate || '') + '</td><td class="td amt">' + fmt(p.amountCents) + '</td></tr>';
+            return '<tr><td class="td">' + P('summary.pdfPaymentQ', { q: p.quarter }) + '</td><td class="td">' + (p.paidDate || '') + '</td><td class="td amt">' + fmt(p.amountCents) + '</td></tr>';
           }).join('');
-          return '<div class="sec">' + tr('summary.pdfPaymentsTitle') + '</div>'
+          return '<div class="sec">' + P('summary.pdfPaymentsTitle') + '</div>'
             + '<table cellpadding="0" cellspacing="0" style="width:100%">'
-            + '<tr><th class="th">' + tr('summary.pdfPaymentQuarter') + '</th><th class="th">' + tr('summary.pdfPaymentDate') + '</th><th class="th th-r">' + tr('summary.pdfPaymentAmount') + '</th></tr>'
+            + '<tr><th class="th">' + P('summary.pdfPaymentQuarter') + '</th><th class="th">' + P('summary.pdfPaymentDate') + '</th><th class="th th-r">' + P('summary.pdfPaymentAmount') + '</th></tr>'
             + rows
-            + '<tr class="tot"><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + tr('summary.pdfPaymentsTotal') + '</td><td class="amt">' + fmt(paidTotal(payments, TAX_YEAR)) + '</td></tr>'
+            + '<tr class="tot"><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + P('summary.pdfPaymentsTotal') + '</td><td class="amt">' + fmt(paidTotal(payments, TAX_YEAR)) + '</td></tr>'
             + '</table>';
         })()
 
       // Schedule C-ready category breakdown
       + (incGroups.length > 0 ? (
-          '<div class="sec">' + tr('summary.pdfIncomeByCategory') + '</div>'
+          '<div class="sec">' + P('summary.pdfIncomeByCategory') + '</div>'
           + '<table cellpadding="0" cellspacing="0" style="width:100%">'
-          + '<tr><th class="th">' + tr('summary.pdfColCategory') + '</th><th class="th">' + tr('summary.pdfColSchedC') + '</th><th class="th" style="text-align:right">' + tr('summary.pdfColCount') + '</th><th class="th th-r">' + tr('summary.pdfColTotal') + '</th></tr>'
+          + '<tr><th class="th">' + P('summary.pdfColCategory') + '</th><th class="th">' + P('summary.pdfColSchedC') + '</th><th class="th" style="text-align:right">' + P('summary.pdfColCount') + '</th><th class="th th-r">' + P('summary.pdfColTotal') + '</th></tr>'
           + incGroupRows
-          + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + tr('summary.pdfTotalIncome') + '</td><td class="amt" style="color:#059669">+' + fmt(totInc) + '</td></tr>'
+          + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + P('summary.pdfTotalIncome') + '</td><td class="amt" style="color:#059669">+' + fmt(totInc) + '</td></tr>'
           + '</table>'
         ) : '')
       + (expGroups.length > 0 ? (
-          '<div class="sec">' + tr('summary.pdfExpensesByCategory') + '</div>'
+          '<div class="sec">' + P('summary.pdfExpensesByCategory') + '</div>'
           + '<table cellpadding="0" cellspacing="0" style="width:100%">'
-          + '<tr><th class="th">' + tr('summary.pdfColCategory') + '</th><th class="th">' + tr('summary.pdfColSchedC') + '</th><th class="th" style="text-align:right">' + tr('summary.pdfColCount') + '</th><th class="th th-r">' + tr('summary.pdfColTotal') + '</th></tr>'
+          + '<tr><th class="th">' + P('summary.pdfColCategory') + '</th><th class="th">' + P('summary.pdfColSchedC') + '</th><th class="th" style="text-align:right">' + P('summary.pdfColCount') + '</th><th class="th th-r">' + P('summary.pdfColTotal') + '</th></tr>'
           + expGroupRows
-          + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + tr('summary.pdfTotalExpenses') + '</td><td class="amt" style="color:#DC2626">-' + fmt(totExp) + '</td></tr>'
+          + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + P('summary.pdfTotalExpenses') + '</td><td class="amt" style="color:#DC2626">-' + fmt(totExp) + '</td></tr>'
           + '</table>'
         ) : '')
 
       // Income table
-      + '<div class="sec">' + tr('summary.pdfIncomeDetail', { count: bInc.length }) + '</div>'
-      + '<table cellpadding="0" cellspacing="0" style="width:100%"><tr><th class="th">' + tr('summary.pdfColDate') + '</th><th class="th">' + tr('summary.pdfColDesc') + '</th><th class="th">' + tr('summary.pdfColSource') + '</th><th class="th th-r">' + tr('summary.pdfColAmount') + '</th></tr>'
+      + '<div class="sec">' + P('summary.pdfIncomeDetail', { count: bInc.length }) + '</div>'
+      + '<table cellpadding="0" cellspacing="0" style="width:100%"><tr><th class="th">' + P('summary.pdfColDate') + '</th><th class="th">' + P('summary.pdfColDesc') + '</th><th class="th">' + P('summary.pdfColSource') + '</th><th class="th th-r">' + P('summary.pdfColAmount') + '</th></tr>'
       + incRows
-      + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + tr('summary.pdfTotalIncome') + '</td><td class="amt" style="color:#059669">+' + fmt(totInc) + '</td></tr>'
+      + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + P('summary.pdfTotalIncome') + '</td><td class="amt" style="color:#059669">+' + fmt(totInc) + '</td></tr>'
       + '</table>'
 
       // Expenses table
-      + '<div class="sec">' + tr('summary.pdfExpensesDetail', { count: bExp.length }) + '</div>'
-      + '<table cellpadding="0" cellspacing="0" style="width:100%"><tr><th class="th">' + tr('summary.pdfColDate') + '</th><th class="th">' + tr('summary.pdfColDesc') + '</th><th class="th">' + tr('summary.pdfColSource') + '</th><th class="th th-r">' + tr('summary.pdfColAmount') + '</th></tr>'
+      + '<div class="sec">' + P('summary.pdfExpensesDetail', { count: bExp.length }) + '</div>'
+      + '<table cellpadding="0" cellspacing="0" style="width:100%"><tr><th class="th">' + P('summary.pdfColDate') + '</th><th class="th">' + P('summary.pdfColDesc') + '</th><th class="th">' + P('summary.pdfColSource') + '</th><th class="th th-r">' + P('summary.pdfColAmount') + '</th></tr>'
       + expRows
-      + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + tr('summary.pdfTotalExpenses') + '</td><td class="amt" style="color:#DC2626">-' + fmt(totExp) + '</td></tr>'
+      + '<tr class="tot"><td></td><td></td><td class="amt" style="color:#999;font-size:11px;font-weight:normal">' + P('summary.pdfTotalExpenses') + '</td><td class="amt" style="color:#DC2626">-' + fmt(totExp) + '</td></tr>'
       + '</table>'
 
       // Signature
       + '<table style="width:100%;margin-top:50px" cellpadding="0" cellspacing="16"><tr>'
-      + '<td class="sign">' + tr('summary.pdfSignReviewer') + '</td>'
-      + '<td class="sign">' + tr('summary.pdfSignDate') + '</td>'
-      + '<td class="sign">' + tr('summary.pdfSignPreparer') + '</td>'
+      + '<td class="sign">' + P('summary.pdfSignReviewer') + '</td>'
+      + '<td class="sign">' + P('summary.pdfSignDate') + '</td>'
+      + '<td class="sign">' + P('summary.pdfSignPreparer') + '</td>'
       + '</tr></table>'
 
       // Footer — the attribution line (brief 09) is the distribution
@@ -447,9 +473,9 @@ export default function SummaryScreen({ navigation, route }) {
       // names its tooling. Restrained: one line, small, above the
       // generation/disclaimer text. URL comes from a single constant.
       + '<div class="foot">'
-      + tr('summary.pdfPreparerAttribution', { brand: brand.displayName, url: PREPARER_URL }) + '<br>'
-      + tr('summary.pdfFooter', { brand: brand.displayName, date: dateStr, total: t.length, biz: bInc.length + bExp.length }) + '<br>'
-      + tr('summary.pdfDisclaimer')
+      + P('summary.pdfPreparerAttribution', { brand: brand.displayName, url: PREPARER_URL }) + '<br>'
+      + P('summary.pdfFooter', { brand: brand.displayName, date: dateStr, total: t.length, biz: bInc.length + bExp.length }) + '<br>'
+      + P('summary.pdfDisclaimer')
       + '</div>'
 
       + '</div></body></html>';
@@ -478,9 +504,11 @@ export default function SummaryScreen({ navigation, route }) {
   };
 
   var exportCSV = async function() {
+    // Export document → export language (matches the PDF toggle), not the
+    // app UI language, so a preparer gets one consistent language.
     var biz = t.filter(function(x) { return x.isBusiness; });
-    var csv = tr('summary.csvHeader') + '\n' + biz.map(function(x) {
-      return '"' + x.date + '","' + x.description.replace(/"/g,'""') + '","' + sourceLabel(x.source) + '","' + x.type + '","' + (x.type==='debit'?'-':'') + centsToFixedString(x.amountCents) + '"';
+    var csv = tIn(pdfLocale, 'summary.csvHeader') + '\n' + biz.map(function(x) {
+      return '"' + x.date + '","' + x.description.replace(/"/g,'""') + '","' + sourceLabelIn(pdfLocale, x.source) + '","' + x.type + '","' + (x.type==='debit'?'-':'') + centsToFixedString(x.amountCents) + '"';
     }).join('\n');
     var csvName = brand.displayName + '_' + taxYear + '.csv';
     var csvPath = FileSystem.cacheDirectory + csvName;
@@ -713,6 +741,28 @@ export default function SummaryScreen({ navigation, route }) {
           <Text style={s.reconcileBtnTxt}>{tr('summary.reconcileBtn')}</Text>
         </TouchableOpacity>
 
+        {/* PDF export language (brief 10) — independent of the app UI
+            language, since most US preparers work in English even for
+            Spanish-speaking clients. Defaults to the app language. */}
+        <View style={s.pdfLangRow}>
+          <Text style={s.pdfLangLabel}>{tr('summary.pdfLangLabel')}</Text>
+          <View style={s.pdfLangChips}>
+            {[['es', 'settings.langEs'], ['en', 'settings.langEn']].map(function(pair) {
+              var active = pdfLocale === pair[0];
+              return (
+                <TouchableOpacity
+                  key={pair[0]}
+                  style={[s.pdfLangChip, active ? s.pdfLangChipOn : null]}
+                  onPress={function() { choosePdfLocale(pair[0]); }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[s.pdfLangChipTxt, active ? s.pdfLangChipTxtOn : null]}>{tr(pair[1])}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         {/* Primary action — the framed hand-off to the preparer. The
             raw-file exports below are demoted to secondary text links so
             the recommended path reads first. Both still run through the
@@ -821,6 +871,13 @@ function makeStyles(colors) {
   hoDisclaimer: { fontSize: 10, color: colors.textFaint, marginTop: 12, lineHeight: 14 },
   reconcileBtn: { backgroundColor: colors.card, borderRadius: 8, padding: 13, alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: colors.accent },
   reconcileBtnTxt: { fontSize: 13, fontWeight: '700', color: colors.accent },
+  pdfLangRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  pdfLangLabel: { fontSize: 12, color: colors.textFaint, fontWeight: '600' },
+  pdfLangChips: { flexDirection: 'row' },
+  pdfLangChip: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: 100, borderWidth: 1, borderColor: colors.cardBorder, marginLeft: 8 },
+  pdfLangChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  pdfLangChipTxt: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  pdfLangChipTxtOn: { color: colors.accentText },
   sendBtn: { backgroundColor: colors.accent, borderRadius: 8, padding: 16, alignItems: 'center', marginBottom: 6 },
   sendBtnTxt: { fontSize: 15, fontWeight: '700' },
   secondaryExportRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 8, marginTop: 2 },
