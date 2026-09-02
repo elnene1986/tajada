@@ -4,50 +4,67 @@
 // Expense categories apply to debit-type transactions (money out).
 //
 // `key` is the stable id — used by rules, storage, and defaults, and is
-// NEVER translated. `label` and the `schedC` hint are localized at
-// module load via the active brand's language (see src/i18n). The
-// Schedule C line numbers stay constant across languages; only the
-// descriptions are translated, since the IRS form itself is English.
+// NEVER translated. `label` and the `schedC` hint are looked up through
+// t()/tIn() AT CALL TIME, not at module load, so they follow the active
+// language (brief 10). The Schedule C line numbers stay constant across
+// languages; only the descriptions differ, since the IRS form is English.
+// In the English PDF the category names ARE their natural English form
+// (from en.json) — there's no separate Spanish gloss to drop.
 
-import { t } from '../i18n';
+import { t, tIn, getLocale } from '../i18n';
 
-export const CREATOR_INCOME_CATEGORIES = [
-  { key: 'platform_payouts', label: t('category.platform_payouts'), schedC: t('category.platform_payouts.schedC') },
-  { key: 'tips_donations',   label: t('category.tips_donations'),   schedC: t('category.tips_donations.schedC') },
-  { key: 'sponsorships',     label: t('category.sponsorships'),     schedC: t('category.sponsorships.schedC') },
-  { key: 'merch_sales',      label: t('category.merch_sales'),      schedC: t('category.merch_sales.schedC') },
-  { key: 'licensing',        label: t('category.licensing'),        schedC: t('category.licensing.schedC') },
-  { key: 'other_income',     label: t('category.other_income'),     schedC: t('category.other_income.schedC') },
+var INCOME_KEYS = [
+  'platform_payouts', 'tips_donations', 'sponsorships',
+  'merch_sales', 'licensing', 'other_income',
+];
+var EXPENSE_KEYS = [
+  'platform_fees', 'content_prod', 'software_subs', 'equipment',
+  'home_studio', 'utilities', 'travel_shoots', 'meals', 'promotion',
+  'pro_services', 'other_expense',
 ];
 
-export const CREATOR_EXPENSE_CATEGORIES = [
-  { key: 'platform_fees',    label: t('category.platform_fees'),    schedC: t('category.platform_fees.schedC') },
-  { key: 'content_prod',     label: t('category.content_prod'),     schedC: t('category.content_prod.schedC') },
-  { key: 'software_subs',    label: t('category.software_subs'),    schedC: t('category.software_subs.schedC') },
-  { key: 'equipment',        label: t('category.equipment'),        schedC: t('category.equipment.schedC') },
-  { key: 'home_studio',      label: t('category.home_studio'),      schedC: t('category.home_studio.schedC') },
-  { key: 'travel_shoots',    label: t('category.travel_shoots'),    schedC: t('category.travel_shoots.schedC') },
-  { key: 'promotion',        label: t('category.promotion'),        schedC: t('category.promotion.schedC') },
-  { key: 'pro_services',     label: t('category.pro_services'),     schedC: t('category.pro_services.schedC') },
-  { key: 'other_expense',    label: t('category.other_expense'),    schedC: t('category.other_expense.schedC') },
-];
+// Build one { key, label, schedC } entry, localized to `locale`.
+function entry(locale, key) {
+  return {
+    key: key,
+    label: tIn(locale, 'category.' + key),
+    schedC: tIn(locale, 'category.' + key + '.schedC'),
+  };
+}
 
-// Quick lookup by key.
-var _byKey = {};
-CREATOR_INCOME_CATEGORIES.forEach(function(c) { _byKey[c.key] = c; });
-CREATOR_EXPENSE_CATEGORIES.forEach(function(c) { _byKey[c.key] = c; });
-
-export function categoryByKey(key) {
-  return _byKey[key] || null;
+// The category lists for a type, localized to the given locale (defaults
+// to the active one). Returns fresh objects each call so labels never go
+// stale after a language switch.
+export function categoriesForTypeIn(locale, type) {
+  var keys = type === 'credit' ? INCOME_KEYS : EXPENSE_KEYS;
+  return keys.map(function(k) { return entry(locale, k); });
 }
 
 export function categoriesForType(type) {
-  return type === 'credit' ? CREATOR_INCOME_CATEGORIES : CREATOR_EXPENSE_CATEGORIES;
+  return categoriesForTypeIn(getLocale(), type);
+}
+
+// Kept for any consumer expecting the constants — now getters so the
+// labels track the active locale instead of freezing at import.
+export function CREATOR_INCOME_CATEGORIES() { return categoriesForType('credit'); }
+export function CREATOR_EXPENSE_CATEGORIES() { return categoriesForType('debit'); }
+
+var ALL_KEYS = INCOME_KEYS.concat(EXPENSE_KEYS);
+
+export function categoryByKeyIn(locale, key) {
+  return ALL_KEYS.indexOf(key) === -1 ? null : entry(locale, key);
+}
+
+export function categoryByKey(key) {
+  return categoryByKeyIn(getLocale(), key);
+}
+
+export function categoryLabelIn(locale, key) {
+  return ALL_KEYS.indexOf(key) === -1 ? tIn(locale, 'category.uncategorized') : tIn(locale, 'category.' + key);
 }
 
 export function categoryLabel(key) {
-  var c = _byKey[key];
-  return c ? c.label : t('category.uncategorized');
+  return categoryLabelIn(getLocale(), key);
 }
 
 // Default suggestion given a transaction type. Users can override.
@@ -68,3 +85,7 @@ export function categoryTip(key) {
   // t() returns the key itself when missing — treat that as "no tip".
   return v === 'catTip.' + key ? '' : v;
 }
+
+// Category FACTS — which categories are assets, which are mixed-use, and
+// which carry a statutory cap — live in src/utils/categoryFacts.js, not here.
+// That module has no i18n import, which lets the deduction math stay pure.

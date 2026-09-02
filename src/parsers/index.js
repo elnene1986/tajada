@@ -17,7 +17,7 @@
 
 import { v4Fallback } from '../utils/helpers';
 import { parseToCents } from '../utils/money';
-import { t } from '../i18n';
+import { t, tIn } from '../i18n';
 
 // ─── FORMAT DETECTION ───────────────────────────────────────────
 export function detectFormat(content, filename = '') {
@@ -493,14 +493,27 @@ function cleanDescription(desc) {
 // 'Venmo') to a Spanish UI label. Unknown keys fall through to
 // themselves so brand names like 'Stripe' still display sensibly.
 export function sourceLabel(key) {
+  return sourceLabelIn(undefined, key);
+}
+
+// Explicit-locale variant — the exported PDF uses this so its labels
+// follow the document language, not the UI language (brief 10). Passing
+// `locale` undefined uses the active app locale (via tIn's default table).
+export function sourceLabelIn(locale, key) {
   switch (key) {
-    case 'Bank': return t('source.bank');
-    case 'Credit Card': return t('source.card');
-    case 'Venmo': return t('source.venmo');
-    case 'PayPal': return t('source.paypal');
-    case 'Other': return t('source.other');
-    default: return key || t('source.other');
+    case 'Bank': return pick(locale, 'source.bank');
+    case 'Credit Card': return pick(locale, 'source.card');
+    case 'Venmo': return pick(locale, 'source.venmo');
+    case 'PayPal': return pick(locale, 'source.paypal');
+    case 'Other': return pick(locale, 'source.other');
+    default: return key || pick(locale, 'source.other');
   }
+}
+
+// When locale is undefined, fall through to the active-locale t();
+// otherwise look up the explicit locale.
+function pick(locale, key) {
+  return locale ? tIn(locale, key) : t(key);
 }
 
 // Translate a format-detection key (e.g. 'chase_cc') to a Spanish UI

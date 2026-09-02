@@ -12,6 +12,12 @@
 // The per-quarter figure is the user's current set-aside estimate ÷ 4 —
 // a reasonable nudge, not a filed 1040-ES. The copy says "estimación".
 //
+// LANGUAGE (brief 10): notification title/body are rendered at SCHEDULING
+// time in the language active then, and iOS/Android hold the baked text.
+// Toggling the app language later does NOT retranslate already-scheduled
+// notifications — by design, we don't reschedule on a language switch.
+// The user gets the current language the next time they toggle reminders.
+//
 // PLATFORM NOTE:
 // expo-notifications local scheduling works in a development/production
 // build. In Expo Go the permission + toggle flow runs, but delivery is
@@ -23,7 +29,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Notifications from 'expo-notifications';
 import { writeAtomic } from './fsAtomic';
 import { fmtCents } from './money';
-import { t } from '../i18n';
+import { t, getLocale } from '../i18n';
 
 // Show scheduled reminders even if the app happens to be foregrounded
 // when one fires. No sound/badge — a quiet banner is enough.
@@ -44,11 +50,15 @@ var NOTIFY_HOUR = 9; // 9:00 AM local
 // deadlines × 3 = 12 scheduled max, well under the iOS 64-notification cap.
 var LEAD_DAYS = [30, 7, 0];
 
-// Spanish month names — RN's Intl support is patchy on Android (same
+// Month names by hand — RN's Intl support is patchy on Android (same
 // reason money.js formats by hand), so we don't rely on toLocaleString.
 var MONTHS_ES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+var MONTHS_EN_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
 // ─── Due-date math ────────────────────────────────────────────────
@@ -85,9 +95,15 @@ export function nextDueDate(from) {
   return u.length ? u[0] : null;
 }
 
-// "15 de junio de 2026"
-export function formatDueDate(date) {
+// Localized: "15 de junio de 2026" (es) / "Jun 15, 2026" (en). Locale
+// defaults to the active app language; pass it explicitly to format for a
+// specific one (e.g. an English-PDF context). Number format is unchanged.
+export function formatDueDate(date, locale) {
   if (!date) return '';
+  var loc = locale || getLocale();
+  if (loc === 'en') {
+    return MONTHS_EN_SHORT[date.getMonth()] + ' ' + date.getDate() + ', ' + date.getFullYear();
+  }
   return date.getDate() + ' de ' + MONTHS_ES[date.getMonth()] + ' de ' + date.getFullYear();
 }
 

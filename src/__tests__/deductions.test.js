@@ -82,10 +82,11 @@ describe('deductionTotals', () => {
   });
 
   it('returns zeros for empty / malformed input', () => {
-    expect(deductionTotals([])).toEqual({ deductionsCents: 0, estimatedSavingsCents: 0 });
-    expect(deductionTotals(null)).toEqual({ deductionsCents: 0, estimatedSavingsCents: 0 });
-    expect(deductionTotals(undefined)).toEqual({ deductionsCents: 0, estimatedSavingsCents: 0 });
-    expect(deductionTotals([{ id: 'x' }])).toEqual({ deductionsCents: 0, estimatedSavingsCents: 0 });
+    const zeros = { deductionsCents: 0, estimatedSavingsCents: 0, assetSubtotalCents: 0 };
+    expect(deductionTotals([])).toEqual(zeros);
+    expect(deductionTotals(null)).toEqual(zeros);
+    expect(deductionTotals(undefined)).toEqual(zeros);
+    expect(deductionTotals([{ id: 'x' }])).toEqual(zeros);
     expect(deductionTotals([session([tx('debit', true, NaN)])]).deductionsCents).toBe(0);
   });
 });
@@ -96,7 +97,7 @@ describe('topDeductionCategories', () => {
       catTx('software', 5000, '2026-01-01', 'adobe'),
       catTx('software', 3000, '2026-01-02', 'figma'),
       catTx('gear', 20000, '2026-01-03', 'bh photo'),
-      catTx('meals', 1000, '2026-01-04', 'lunch'),
+      catTx('promotion', 1000, '2026-01-04', 'ig ads'),
       catTx('fees', 500, '2026-01-05', 'stripe'),
       tx('debit', false, 99999),   // personal — excluded
       tx('credit', true, 400000),  // income — excluded
@@ -104,7 +105,7 @@ describe('topDeductionCategories', () => {
     expect(r).toEqual([
       { category: 'gear', deductionsCents: 20000 },
       { category: 'software', deductionsCents: 8000 },
-      { category: 'meals', deductionsCents: 1000 },
+      { category: 'promotion', deductionsCents: 1000 },
     ]);
   });
 

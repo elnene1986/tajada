@@ -14,7 +14,8 @@ export default {
   bundleId: 'com.tajada.app',
   scheme: 'tajada',
 
-  // UI language for this build. Tajada is Spanish-only — no toggle.
+  // Default UI language. Spanish is the brand default; the runtime locale
+  // (and the es/en toggle, brief 10) lives in settings + src/i18n, not here.
   locale: 'es',
 
   supportEmail: 'tajada.soporte@gmail.com',

@@ -17,6 +17,7 @@ import { RATE_PRESETS } from '../utils/deductions';
 import { parseToCents, centsToFixedString } from '../utils/money';
 import { PRIVACY_URL, SUPPORT_URL } from '../config/links';
 import { useTheme } from '../theme';
+import { useLocale } from '../i18n/LocaleContext';
 import { t } from '../i18n';
 
 function pct(rate) { return Math.round(rate * 100); }
@@ -28,6 +29,7 @@ function themeLabel(mode) {
 
 export default function SettingsScreen({ navigation }) {
   var { colors, scheme, setOverride } = useTheme();
+  var { locale, setLocale } = useLocale();
   var s = useMemo(function() { return makeStyles(colors); }, [colors]);
   var [rate, setRate] = useState(null);
   // Safe-harbor input (brief 07): last year's total tax, entered in
@@ -127,6 +129,28 @@ export default function SettingsScreen({ navigation }) {
                 activeOpacity={0.85}
               >
                 <Text style={[s.chipTxt, selected && s.chipTxtOn]}>{themeLabel(mode)}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Language — brief 10. Mirrors the theme chip row. Spanish is the
+            default and the brand; a manual pick always wins. The PDF export
+            language is chosen separately, on the summary screen. */}
+        <Text style={[s.sectionLabel, { marginTop: 32 }]}>{t('settings.langTitle')}</Text>
+        <Text style={s.sectionSub}>{t('settings.langSub')}</Text>
+
+        <View style={s.chipRow}>
+          {[['es', 'settings.langEs'], ['en', 'settings.langEn']].map(function(pair) {
+            var selected = locale === pair[0];
+            return (
+              <TouchableOpacity
+                key={pair[0]}
+                style={[s.chip, selected && s.chipOn]}
+                onPress={function() { setLocale(pair[0]); }}
+                activeOpacity={0.85}
+              >
+                <Text style={[s.chipTxt, selected && s.chipTxtOn]}>{t(pair[1])}</Text>
               </TouchableOpacity>
             );
           })}

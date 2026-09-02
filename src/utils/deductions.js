@@ -25,6 +25,9 @@
 // rate and pass it to deductionTotals(); with no argument this default
 // stands (which is what the unit tests exercise). Do NOT grow real tax
 // math here — that's taxEstimate.js / brief 07's territory.
+import { effectiveDeductibleCents } from './deductibleAmount';
+import { isAssetCategory } from './categoryFacts';
+
 export var EFFECTIVE_RATE = 0.25;
 
 // The choices offered in Settings ("¿Tu tasa? La mayoría de creadores:
@@ -54,10 +57,20 @@ function dedupKey(tx) {
 // callers and tests keep the 0.25 default. The Home screen loads the
 // user's persisted choice (src/utils/settings.js) and passes it in.
 //
+// Each transaction contributes its DEDUCTIBLE value, not its charged amount:
+// the business share the user picked, then any statutory cap. See
+// src/utils/deductibleAmount.js — never sum tx.amountCents here.
+//
+// Also returns assetSubtotalCents: the part of the total that came from
+// asset categories (equipment). That money is real, but it only lowers this
+// year's tax in full under a Section 179 election, which is the preparer's
+// call — so the UI has to be able to name it rather than bury it.
+//
 // Returns integer cents; tolerant of malformed/empty input (returns zeros).
 export function deductionTotals(sessions, rate) {
   var effRate = (typeof rate === 'number' && rate > 0 && rate < 1) ? rate : EFFECTIVE_RATE;
   var deductionsCents = 0;
+  var assetSubtotalCents = 0;
   var seen = new Set();
   if (Array.isArray(sessions)) {
     for (var i = 0; i < sessions.length; i++) {
@@ -70,7 +83,9 @@ export function deductionTotals(sessions, rate) {
           var key = dedupKey(tx);
           if (seen.has(key)) continue;
           seen.add(key);
-          deductionsCents += tx.amountCents;
+          var ded = effectiveDeductibleCents(tx);
+          deductionsCents += ded;
+          if (isAssetCategory(tx.category)) assetSubtotalCents += ded;
         }
       }
     }
@@ -79,6 +94,7 @@ export function deductionTotals(sessions, rate) {
   return {
     deductionsCents: deductionsCents,
     estimatedSavingsCents: estimatedSavingsCents,
+    assetSubtotalCents: assetSubtotalCents,
   };
 }
 
@@ -103,7 +119,7 @@ export function topDeductionCategories(sessions, limit) {
           if (seen.has(key)) continue;
           seen.add(key);
           var cat = tx.category || 'uncategorized';
-          byCat[cat] = (byCat[cat] || 0) + tx.amountCents;
+          byCat[cat] = (byCat[cat] || 0) + effectiveDeductibleCents(tx);
         }
       }
     }
@@ -139,7 +155,7 @@ export function netProfitForTaxCents(sessions, extraDeductionCents) {
           if (seen.has(key)) continue;
           seen.add(key);
           if (tx.type === 'credit') income += tx.amountCents;
-          else expense += tx.amountCents;
+          else expense += effectiveDeductibleCents(tx);
         }
       }
     }

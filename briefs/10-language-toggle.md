@@ -27,6 +27,12 @@ Mechanics, within the stack: a plain JS string table — `strings.es.js` / `stri
 > - No `expo-localization` needed: default is 'es', device locale never overrides a manual pick, and the first-launch EN affordance covers English-default users.
 > - en.json fallback decision: a missing English key falls back to the *Spanish string* (graceful in production), not the raw key — and a jest check compares the two key sets so gaps are caught in CI, not by users.
 
+> **Discoverability decision (2026-07-11, Pablo).** After device test, the quiet-affordance-only approach was rejected as too easy to miss. Two additions, Settings chips stay the canonical control:
+> - **Home header pill** — a small ghost ES/EN pill in the top-left corner (opposite the Settings link), showing the language you'd switch TO ("EN" in Spanish, "ES" in English). One tap toggles the app language through the same `setAppLocale` path. Outline-only so it never competes with the logo or the deduction counter.
+> - **Onboarding language choice** — the welcome slide's quiet EN toggle is replaced by an explicit but compact two-chip ES/EN picker, **Español preselected** (Spanish stays the visual default). Picking applies to the rest of the flow immediately and persists as `appLocale`. A choice, not a fork.
+>
+> No change to PDF-language behavior.
+
 ## English PDF export
 
 One toggle on the export screen: `PDF en español / in English`, defaulting to the app language, remembered per export. Everything else about brief 04 holds — same layout, same KPI cards, same signature block ("Reviewed by · Date · Preparer").
