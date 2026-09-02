@@ -26,7 +26,9 @@ export const CREATOR_EXPENSE_CATEGORIES = [
   { key: 'software_subs',    label: t('category.software_subs'),    schedC: t('category.software_subs.schedC') },
   { key: 'equipment',        label: t('category.equipment'),        schedC: t('category.equipment.schedC') },
   { key: 'home_studio',      label: t('category.home_studio'),      schedC: t('category.home_studio.schedC') },
+  { key: 'utilities',        label: t('category.utilities'),        schedC: t('category.utilities.schedC') },
   { key: 'travel_shoots',    label: t('category.travel_shoots'),    schedC: t('category.travel_shoots.schedC') },
+  { key: 'meals',            label: t('category.meals'),            schedC: t('category.meals.schedC') },
   { key: 'promotion',        label: t('category.promotion'),        schedC: t('category.promotion.schedC') },
   { key: 'pro_services',     label: t('category.pro_services'),     schedC: t('category.pro_services.schedC') },
   { key: 'other_expense',    label: t('category.other_expense'),    schedC: t('category.other_expense.schedC') },
@@ -68,3 +70,7 @@ export function categoryTip(key) {
   // t() returns the key itself when missing — treat that as "no tip".
   return v === 'catTip.' + key ? '' : v;
 }
+
+// Category FACTS — which categories are assets, which are mixed-use, and
+// which carry a statutory cap — live in src/utils/categoryFacts.js, not here.
+// That module has no i18n import, which lets the deduction math stay pure.
