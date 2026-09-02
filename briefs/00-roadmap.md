@@ -14,11 +14,12 @@ Revised 2026-07-01 after the Phase 0 feasibility review. Two corrections drove t
 | 3 | 09 footer + share screen | Distribution. Cheap and compounding; PDF already exists. Footer points at the live GH Pages URL for now | S–M | ✅ done 2026-07-01 |
 | 4 | Settings screen (minimal) | Shared prerequisite — 07/10/11 all want a settings row and none exists. Build once, early, as its own small PR | S | ✅ done 2026-07-02 |
 | 5 | 11 dark-mode plumbing | Theme hook + dark token map + refactor 17 files (audited 2026-07-02; grew from 13) off module-scope `StyleSheet.create`. Do before 07/08 UI adds more hard-coded hexes | L | ✅ done 2026-07-02 (device-tested; theme selector collapsed to Claro/Oscuro, system-follow silent default; Pressable tab fix) |
-| 6 | 10 i18n reactivity + toggle | Make `t()` reactive + persisted locale + `en.json` (rewrite) + PDF-language setting. Spanish table already exists | M–L | ☐ |
+| 6 | 10 i18n reactivity + toggle | Make `t()` reactive + persisted locale + `en.json` (rewrite) + PDF-language setting. Spanish table already exists | M–L | ✅ done 2026-09-02 (device-tested in both languages; merged to main with phase 11 as one integrated change) |
 | 7 | 07 extension | On top of the shipped reminders: safe-harbor math, mark-as-paid, `taxConstants2026.js` | M | ✅ done 2026-07-11 (device-tested incl. force-quit persistence, safe-harbor clear, dark mode, light regression; writeAtomic race fix rode along; merged to main at 8825e94) |
 | 8 | 08 receipt capture (manual) | v1 = manual-from-photo (evidence + typed amount/merchant). Flow 2 attach already shipped. Vision extraction deferred (needs backend) | M | ☐ |
 | 9 | 12 bank export guides | Per-bank "¿cómo saco el archivo?" steps on the import screen. Interim answer to CSV friction (Plaid parked). Pure content, no gates — can slot anywhere a small win is needed | S | ✅ done 2026-07-02 |
 | 10 | 06 share card | The referral artifact. Needs `react-native-view-shot`. Not blocking | S | ✅ done 2026-07-02 (polish nits backlogged in brief 06) |
+| 11 | 16 deduction correctness | Business share before statutory cap, `businessPct` + `utilities`/`meals` categories, equipment as a Sec. 179 asset with its own subtotal, reversible high-confidence bulk accept, folded-page BrandLogo (needs `react-native-svg`). Closes brief 05's unbuilt remainder | M | ✅ done 2026-09-02 (device-tested; merged with phase 6) |
 
 ## Per-phase Claude Code prompts
 
