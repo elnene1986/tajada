@@ -8,6 +8,9 @@ import { merchantKey, saveRule, getRules, applyRules } from '../utils/rules';
 import { suggestForTransactions } from '../utils/categorizer';
 import { classifyImport } from '../utils/importGuard';
 import { categoriesForType, defaultCategoryKey, categoryLabel, categoryTip } from '../utils/categories';
+import { isMixedUseCategory, defaultBusinessPct } from '../utils/categoryFacts';
+import { normalizeBusinessPct, effectiveDeductibleCents } from '../utils/deductibleAmount';
+import { pendingHighConfidence, applyHighConfidence } from '../utils/bulkAccept';
 import { captureReceipt, pickReceipt, deleteReceiptFile } from '../utils/receipts';
 import { fmtCents, fmtCentsK } from '../utils/money';
 import { useTheme } from '../theme';
@@ -51,6 +54,10 @@ export default function ReviewScreen({ navigation, route }) {
   var [modal, setModal] = useState(null);
   var [receiptView, setReceiptView] = useState(null);
   var [undo, setUndo] = useState(null);
+  // Snapshot of the last high-confidence bulk accept, kept until the user
+  // changes something else. An 84-row action needs a net that outlives a
+  // 5-second toast.
+  var [bulkDone, setBulkDone] = useState(null);
   var [adding, setAdding] = useState(false);
   var undoOp = useRef(new Animated.Value(0)).current;
   var undoT = useRef(null);
@@ -188,17 +195,25 @@ export default function ReviewScreen({ navigation, route }) {
   // classifications clear the category. We also stamp `ruleApplied: false`
   // on any transaction the user explicitly re-classifies so the UI can
   // stop showing the "auto-classified" hint once they've overridden it.
-  var apply = function(ids, val, cat) {
+  var apply = function(ids, val, cat, pct) {
     var st = new Set(ids);
     var u = txns.map(function(t) {
       if (!st.has(t.id)) return t;
+      var nextCat = val ? (cat || t.category || t.suggestedCategory || defaultCategoryKey(t.type)) : null;
       return Object.assign({}, t, {
         isBusiness: val,
-        category: val ? (cat || t.category || t.suggestedCategory || defaultCategoryKey(t.type)) : null,
+        category: nextCat,
+        // Write the business share explicitly rather than leaning on the
+        // category default at read time: the default is a guess, and a row
+        // the user has touched should carry the number they actually saw.
+        businessPct: normalizeBusinessPct(pct != null ? pct : t.businessPct, nextCat),
         ruleApplied: false,
       });
     });
     setTxns(u); save(u);
+    // Once anything else moves, the bulk snapshot no longer describes a
+    // state worth restoring — drop it rather than offering a stale undo.
+    setBulkDone(null);
   };
 
   // ─── Receipt photos ──────────────────────────────────────────────
@@ -262,11 +277,16 @@ export default function ReviewScreen({ navigation, route }) {
     var sim = getSimilar(t);
     // Priority: explicit category > import-time suggestion > type default.
     var defaultCat = nv ? (t.category || t.suggestedCategory || defaultCategoryKey(t.type)) : null;
-    if (sim.length > 0) {
-      setModal({ txn: t, count: sim.length, nv: nv, category: defaultCat });
+    // A mixed-use charge must never be classified silently: the default
+    // share is a guess and only the user knows the real split, so open the
+    // sheet even when there's nothing similar to bulk-apply to.
+    var needsShare = nv && isMixedUseCategory(defaultCat);
+    if (sim.length > 0 || needsShare) {
+      setModal({ txn: t, count: sim.length, nv: nv, category: defaultCat,
+                 businessPct: normalizeBusinessPct(t.businessPct, defaultCat) });
     } else {
       setUndo({ prev: txns.slice(), label: t.description.slice(0,30), count: 1 });
-      apply([t.id], nv, defaultCat);
+      apply([t.id], nv, defaultCat, 100);
       // Persist a rule for this merchant so the next import auto-classifies.
       saveRule(merchantKey(t.description), nv, defaultCat, 'manual');
     }
@@ -279,16 +299,44 @@ export default function ReviewScreen({ navigation, route }) {
     if (all) {
       var sim = getSimilar(modal.txn);
       var ids = [modal.txn.id].concat(sim.map(function(x) { return x.id; }));
-      apply(ids, modal.nv, cat);
+      apply(ids, modal.nv, cat, modal.businessPct);
       setUndo({ prev: snap, label: modal.txn.description.slice(0,30), count: ids.length });
     } else {
-      apply([modal.txn.id], modal.nv, cat);
+      apply([modal.txn.id], modal.nv, cat, modal.businessPct);
       setUndo({ prev: snap, label: modal.txn.description.slice(0,30), count: 1 });
     }
     // Persist rule whether it was a bulk apply or a single tap — the
     // merchant still teaches us the same thing.
     saveRule(merchantKey(modal.txn.description), modal.nv, cat, 'manual');
     setModal(null);
+  };
+
+  // ─── High-confidence bulk accept ─────────────────────────────────
+  // The categorizer already stamps a confidence on every suggestion at
+  // import (src/utils/categorizer.js) and nothing has ever read it. Rows
+  // it is confident about are exactly the ones the user should not have
+  // to tap through one at a time.
+  //
+  // This only fills in a CATEGORY on rows that have none. It never flips
+  // isBusiness, so it can't quietly mark something a business expense.
+  //
+  // Deliberately does NOT call saveRule(): rules are not reverted by undo,
+  // so writing them here would make this action only half-reversible.
+  // The merchant still gets taught the moment the user touches a row.
+  var pendingHighConf = useMemo(function() { return pendingHighConfidence(txns); }, [txns]);
+
+  var acceptHighConfidence = function() {
+    var snap = txns.slice();
+    var r = applyHighConfidence(txns);
+    if (r.count === 0) return;
+    setTxns(r.transactions); save(r.transactions);
+    setBulkDone({ prev: snap, count: r.count });
+  };
+
+  var undoBulkAccept = function() {
+    if (!bulkDone) return;
+    setTxns(bulkDone.prev); save(bulkDone.prev);
+    setBulkDone(null);
   };
 
   var doUndo = function() { if (!undo) return; setTxns(undo.prev); save(undo.prev); Animated.timing(undoOp, { toValue: 0, duration: 150, useNativeDriver: true }).start(function() { setUndo(null); }); };
@@ -350,6 +398,25 @@ export default function ReviewScreen({ navigation, route }) {
       <TextInput style={s.search} placeholder={t('review.searchPlaceholder')} placeholderTextColor={colors.textFaint} value={search} onChangeText={setSearch} />
 
       <Text style={s.info}>{t('review.markedInfo', { biz: filtered.filter(function(x) { return x.isBusiness; }).length, total: filtered.length })}</Text>
+
+      {/* Confirm the obvious ones in one tap, before any row-by-row work. */}
+      {tab !== 'income' && bulkDone && (
+        <View style={s.bulkBar}>
+          <Text style={s.bulkTxt} numberOfLines={2}>{t('review.bulkDone', { count: bulkDone.count })}</Text>
+          <TouchableOpacity onPress={undoBulkAccept} style={s.bulkUndoBtn} accessibilityRole="button">
+            <Text style={s.bulkUndoTxt}>{t('review.bulkUndo')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+      {tab !== 'income' && !bulkDone && pendingHighConf.length > 1 && (
+        <TouchableOpacity style={s.bulkBar} onPress={acceptHighConfidence} accessibilityRole="button">
+          <View style={{ flex: 1, marginRight: 10 }}>
+            <Text style={s.bulkTxt}>{t('review.bulkReady', { count: pendingHighConf.length })}</Text>
+            <Text style={s.bulkHint}>{t('review.bulkHint')}</Text>
+          </View>
+          <View style={s.bulkCta}><Text style={s.bulkCtaTxt}>{t('review.bulkAcceptCta')}</Text></View>
+        </TouchableOpacity>
+      )}
 
       {/* Transaction list */}
       <FlatList data={filtered} keyExtractor={function(i) { return i.id; }} contentContainerStyle={{ paddingBottom: 140 }}
@@ -416,7 +483,11 @@ export default function ReviewScreen({ navigation, route }) {
           <View style={s.sheet}>
             <View style={s.handle} />
             <Text style={s.sheetTitle}>{modal && modal.nv === false ? t('review.markPersonal') : t('review.markBusiness')}</Text>
-            <Text style={s.sheetDesc}>{t('review.similarFound', { count: (modal ? modal.count : 0)+1 })}</Text>
+            <Text style={s.sheetDesc}>
+              {modal && modal.count > 0
+                ? t('review.similarFound', { count: modal.count + 1 })
+                : (modal ? modal.txn.description : '')}
+            </Text>
 
             {/* Category picker — only when marking business. We show
                 chips horizontally; tapping one updates the modal's
@@ -441,7 +512,7 @@ export default function ReviewScreen({ navigation, route }) {
                       <TouchableOpacity
                         key={c.key}
                         style={[s.catChip, active && s.catChipActive]}
-                        onPress={function() { setModal(Object.assign({}, modal, { category: c.key })); }}
+                        onPress={function() { setModal(Object.assign({}, modal, { category: c.key, businessPct: defaultBusinessPct(c.key) })); }}
                       >
                         <Text style={[s.catChipTxt, active && s.catChipTxtActive]}>{c.label}</Text>
                       </TouchableOpacity>
@@ -454,16 +525,56 @@ export default function ReviewScreen({ navigation, route }) {
                 {categoryTip(modal.category) ? (
                   <Text style={s.catTip}>{categoryTip(modal.category)}</Text>
                 ) : null}
+
+                {/* Business share — only for categories where one charge is
+                    genuinely part personal (the phone bill, the internet).
+                    A yes/no answer there forces the user to overstate the
+                    deduction, so ask for the split instead. */}
+                {isMixedUseCategory(modal.category) && (
+                  <View style={s.pctSection}>
+                    <Text style={s.catLabel}>{t('review.businessShare')}</Text>
+                    <View style={s.pctRow}>
+                      {[25, 50, 75, 100].map(function(p) {
+                        var on = modal.businessPct === p;
+                        return (
+                          <TouchableOpacity
+                            key={p}
+                            style={[s.pctChip, on && s.pctChipActive]}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: on }}
+                            onPress={function() { setModal(Object.assign({}, modal, { businessPct: p })); }}
+                          >
+                            <Text style={[s.pctChipTxt, on && s.pctChipTxtActive]}>{p}%</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                    <Text style={s.catTip}>
+                      {t('review.businessShareOut', {
+                        ded: fmtCents(effectiveDeductibleCents(Object.assign({}, modal.txn, { category: modal.category, businessPct: modal.businessPct }))),
+                        amt: fmtCents(modal.txn.amountCents),
+                      })}
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
 
-            <TouchableOpacity style={s.sheetPrimary} onPress={function() { bulkChoice(true); }}>
-              <Text style={s.sheetPrimaryTxt}>{t('review.applyAll', { count: (modal ? modal.count : 0)+1 })}</Text>
-              <Text style={s.sheetPrimarySub}>{t('review.applyAllSub', { count: modal ? modal.count : 0 })}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={s.sheetSecondary} onPress={function() { bulkChoice(false); }}>
-              <Text style={s.sheetSecondaryTxt}>{t('review.justThis')}</Text>
-            </TouchableOpacity>
+            {modal && modal.count > 0 ? (
+              <>
+                <TouchableOpacity style={s.sheetPrimary} onPress={function() { bulkChoice(true); }}>
+                  <Text style={s.sheetPrimaryTxt}>{t('review.applyAll', { count: modal.count + 1 })}</Text>
+                  <Text style={s.sheetPrimarySub}>{t('review.applyAllSub', { count: modal.count })}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={s.sheetSecondary} onPress={function() { bulkChoice(false); }}>
+                  <Text style={s.sheetSecondaryTxt}>{t('review.justThis')}</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity style={s.sheetPrimary} onPress={function() { bulkChoice(false); }}>
+                <Text style={s.sheetPrimaryTxt}>{t('common.done')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </TouchableOpacity>
       </Modal>
@@ -521,6 +632,19 @@ function makeStyles(colors) {
   receiptImage: { width: '100%', height: '82%' },
   receiptClose: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', marginTop: 18, padding: 8 },
   catRow: { paddingRight: 8 },
+  bulkBar: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 14, backgroundColor: colors.infoBg, borderWidth: 1, borderColor: colors.accent },
+  bulkTxt: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.text },
+  bulkHint: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
+  bulkCta: { backgroundColor: colors.accent, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  bulkCtaTxt: { fontSize: 12, fontWeight: '700', color: colors.accentText },
+  bulkUndoBtn: { paddingHorizontal: 10, paddingVertical: 6 },
+  bulkUndoTxt: { fontSize: 13, fontWeight: '700', color: colors.accent },
+  pctSection: { marginTop: 12, borderTopWidth: 1, borderTopColor: colors.cardBorder, paddingTop: 10 },
+  pctRow: { flexDirection: 'row', marginTop: 6 },
+  pctChip: { flex: 1, alignItems: 'center', backgroundColor: colors.chipBg, borderRadius: 12, paddingVertical: 9, marginRight: 6, borderWidth: 1, borderColor: colors.cardBorder },
+  pctChipActive: { backgroundColor: colors.infoBg, borderColor: colors.accent },
+  pctChipTxt: { fontSize: 13, color: colors.neutralMid, fontWeight: '600' },
+  pctChipTxtActive: { color: colors.accent },
   catChip: { backgroundColor: colors.chipBg, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginRight: 6, borderWidth: 1, borderColor: colors.cardBorder },
   catChipActive: { backgroundColor: colors.infoBg, borderColor: colors.accent },
   catChipTxt: { fontSize: 12, color: colors.neutralMid, fontWeight: '500' },
