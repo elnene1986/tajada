@@ -19,7 +19,8 @@ var INCOME_KEYS = [
 ];
 var EXPENSE_KEYS = [
   'platform_fees', 'content_prod', 'software_subs', 'equipment',
-  'home_studio', 'travel_shoots', 'promotion', 'pro_services', 'other_expense',
+  'home_studio', 'utilities', 'travel_shoots', 'meals', 'promotion',
+  'pro_services', 'other_expense',
 ];
 
 // Build one { key, label, schedC } entry, localized to `locale`.
@@ -84,3 +85,7 @@ export function categoryTip(key) {
   // t() returns the key itself when missing — treat that as "no tip".
   return v === 'catTip.' + key ? '' : v;
 }
+
+// Category FACTS — which categories are assets, which are mixed-use, and
+// which carry a statutory cap — live in src/utils/categoryFacts.js, not here.
+// That module has no i18n import, which lets the deduction math stay pure.

@@ -9,7 +9,6 @@
   "common.ok": "OK",
   "common.unknown": "Unknown",
   "common.unknownError": "Unknown error",
-
   "nav.import": "Import",
   "nav.review": "Review",
   "nav.summary": "Summary",
@@ -18,7 +17,6 @@
   "nav.reconcile": "1099-K",
   "nav.settings": "Settings",
   "nav.bankGuide": "How do I get the file?",
-
   "mileage.title": "Business mileage",
   "mileage.subtitle": "Log the trips you make for your creator work. Tajada calculates your deduction at the IRS rate — Schedule C Line 9.",
   "mileage.totalMiles": "Total miles",
@@ -51,15 +49,12 @@
   "mileage.rateBody": "The IRS publishes this rate every December. For 2025 it was $0.70 per mile. Update it when the new one comes out.",
   "mileage.perMile": "per mile",
   "mileage.rateSaved": "Rate saved: ${rate}/mi",
-
   "home.mileageLink": "Business mileage",
   "home.mileageMiles": "{miles} mi · {deduction}",
   "home.mileageEmpty": "No trips logged",
-
   "summary.mileageSectionTitle": "Business mileage (Schedule C Line 9)",
   "summary.mileageLine": "{miles} miles × ${rate}/mi = {deduction}",
   "summary.mileageNote": "{count} trips logged in {year}. Keep a contemporaneous record of each drive (IRS Pub. 463).",
-
   "counter.headline": "{amount} in potential deductions",
   "counter.subtitle": "~{amount} less in taxes (est.)",
   "counter.detailTitle": "Your tajada this year",
@@ -67,13 +62,11 @@
   "counter.shareCta": "Share my summary",
   "counter.shareTitle": "My tajada this year",
   "counter.shareError": "Couldn't create the image to share.",
-
   "shareCard.yearLabel": "My tajada {year}",
   "shareCard.deductionsLabel": "in potential deductions",
   "shareCard.savings": "~{amount} less in taxes (est., ≈{rate}%)",
   "shareCard.topLabel": "Top categories",
   "shareCard.disclaimer": "An estimate, not tax advice. Your preparer has the final say.",
-
   "settings.rateTitle": "Your effective rate",
   "settings.rateSub": "We use it to estimate your savings. Most creators fall between 22% and 30%.",
   "settings.rateDisclaimer": "This is an estimate, not tax advice. Your preparer has the final say.",
@@ -95,7 +88,6 @@
   "settings.privacyLink": "Privacy policy",
   "settings.supportLink": "Support",
   "settings.version": "Version {version}",
-
   "estimate.title": "Set aside for taxes",
   "estimate.setAside": "Set aside ~{amount}",
   "estimate.pctOfNet": "≈{pct}% of your net profit",
@@ -105,7 +97,6 @@
   "estimate.fedRateLabel": "Estimated federal rate",
   "estimate.disclaimer": "An estimate, not tax advice. SE tax is calculated at 15.3%; adjust the federal rate to your situation. Check with your accountant.",
   "estimate.empty": "Once your net profit is positive, you'll see how much to set aside for taxes here.",
-
   "reminders.title": "Quarterly reminders",
   "reminders.next": "Next estimated payment: {date}",
   "reminders.perQuarter": "≈{amount} per quarter",
@@ -118,7 +109,6 @@
   "reminders.notif30Body": "{date} is coming up. Are you setting aside ~{amount} for quarter {q}? An estimate, not tax advice.",
   "reminders.notif7Body": "About 7 days left until the estimated payment for quarter {q} ({date}). Set aside ~{amount}. An estimate, not tax advice.",
   "reminders.notifDayBody": "The estimated payment for quarter {q} is due (approx.) today. Set aside ~{amount}. An estimate, not tax advice.",
-
   "estTax.cardLabel": "Next estimated payment",
   "estTax.cardValue": "{date} · set aside ~{amount}",
   "estTax.cardCovered": "{date} · this quarter is already covered",
@@ -137,7 +127,6 @@
   "estTax.disclaimer": "This is an estimate, not tax advice. It doesn't include state taxes. Tajada never moves your money; you make the payment at the IRS. Confirm it with your preparer.",
   "estTax.safeHarborNote": "Safe harbor: we use 100% of last year's tax (not the 110% rule for high earners).",
   "estTax.close": "Close",
-
   "homeOffice.title": "Home office",
   "homeOffice.prompt": "How many square feet do you use regularly and exclusively for your business?",
   "homeOffice.inputPlaceholder": "Square feet (max 300)",
@@ -149,7 +138,6 @@
   "homeOffice.pdfTitle": "Home office (Schedule C Line 30 — simplified method)",
   "homeOffice.pdfLine": "{sqft} sq ft × $5/sq ft = {amount}",
   "homeOffice.pdfNote": "Simplified method. The space must be used regularly and exclusively for the business (IRS Pub. 587).",
-
   "catTip.platform_payouts": "Your platform payouts are business income even if you don't get a 1099. Report it gross, before fees.",
   "catTip.tips_donations": "Tips and donations from fans are taxable income, just like a regular payment.",
   "catTip.sponsorships": "Payments from brands for sponsored content or collaborations. Keep the contract.",
@@ -161,11 +149,12 @@
   "catTip.software_subs": "Subscriptions for editing, scheduling, cloud, AI, and apps you use for the business.",
   "catTip.equipment": "Cameras, mics, lights, computer, work phone. Big-ticket gear can be deducted under Section 179.",
   "catTip.home_studio": "Studio rent and part of the internet/utilities for your workspace. (The home office is calculated separately, in Summary.)",
+  "catTip.utilities": "Internet, phone and utilities you also use for the business. Almost always mixed use — tell me what share was work and I'll only count that part.",
   "catTip.travel_shoots": "Travel for shoots, conventions, or collaborations: flights, hotel, transport, and 50% of business meals.",
+  "catTip.meals": "Meals with clients, collaborators or crew on a shoot. The IRS only allows 50% — I apply it for you.",
   "catTip.promotion": "Ads, social boosts, shoutouts, and brand design to get more followers or sales.",
   "catTip.pro_services": "Fees for your accountant, lawyer, assistant, or freelance editor. If you pay a contractor $600+, consider the 1099.",
   "catTip.other_expense": "Other ordinary and necessary business expenses. When in doubt, note it and ask your accountant.",
-
   "summary.reconcileBtn": "Reconcile 1099-K",
   "reconcile.title": "1099-K reconciliation",
   "reconcile.subtitle": "Platforms report the GROSS total (before fees) to the IRS. Compare it with what you recorded so you don't overpay or get an IRS notice.",
@@ -194,7 +183,6 @@
   "reconcile.listHint": "Tap to edit · press and hold to delete",
   "reconcile.deleteTitle": "Delete this 1099-K?",
   "reconcile.deleteBody": "{issuer} will be removed from the reconciliation.",
-
   "receipt.optionsTitle": "Receipt",
   "receipt.optionsBody": "Attach a photo of the receipt to back up this deduction.",
   "receipt.optionsBodyAttached": "This transaction already has a receipt attached.",
@@ -209,7 +197,6 @@
   "receipt.deniedBody": "Turn on access to the camera or your photos to attach receipts.",
   "receipt.errorTitle": "Couldn't attach",
   "receipt.added": "Receipt attached.",
-
   "summary.pdfEstimateTitle": "Estimated tax to set aside",
   "summary.pdfEstimateSeTax": "Self-employment tax (SE, 15.3%)",
   "summary.pdfEstimateFedTax": "Estimated federal tax ({pct}%)",
@@ -221,7 +208,6 @@
   "summary.pdfPaymentAmount": "AMOUNT",
   "summary.pdfPaymentQ": "Quarter {q}",
   "summary.pdfPaymentsTotal": "Total paid",
-
   "backup.title": "Encrypted backup",
   "backup.subtitle": "Save an encrypted copy of your sessions and rules. If you lose your phone, you'll be able to restore everything on another one.",
   "backup.privacyHeadline": "Zero knowledge",
@@ -269,11 +255,9 @@
   "backup.passHintFromFile": "Hint: {hint}",
   "backup.passLost": "If you forget the passphrase, the backup can't be recovered.",
   "backup.openLink": "Open backup and restore",
-
   "error.title": "Something went wrong",
   "error.body": "Don't worry — your data is safe on your phone. Try restarting the app.",
   "error.retry": "Try again",
-
   "source.title": "Add statement",
   "source.subtitle": "What are you importing?",
   "source.bank.label": "Bank account",
@@ -286,7 +270,6 @@
   "source.paypal.sub": "Transaction history exports",
   "source.other.label": "Cash App / Other",
   "source.other.sub": "Any CSV or OFX file",
-
   "home.privacy": "🔒  Every transaction stays on your phone",
   "home.backupLink": "Encrypted backup",
   "home.settingsLink": "Settings",
@@ -318,7 +301,6 @@
   "home.clearTitle": "Delete all sessions",
   "home.clearBody": "Delete all {count} sessions and their data? This can't be undone.",
   "home.clearConfirm": "Delete everything",
-
   "import.defaultSource": "Statement",
   "import.subtitle": "Upload one or more statement files",
   "import.dropEmpty": "Tap to upload files",
@@ -330,65 +312,54 @@
   "import.guideLink": "How do I get the file? →",
   "import.guideCardTitle": "Not sure how to get the file?",
   "import.guideCardSub": "We'll show you step by step, bank by bank.",
-
   "bankGuide.subtitle": "Pick your bank or app to see the exact steps.",
   "bankGuide.backToList": "‹ All banks",
   "bankGuide.privacyNote": "The file stays on your phone. Tajada doesn't connect to your bank.",
-
   "bankGuide.capitalone.s1": "Open the Capital One app or go to capitalone.com",
   "bankGuide.capitalone.s2": "Tap your account and look for **View Statements** (or **Download Transactions** on the web)",
   "bankGuide.capitalone.s3": "Choose the date range — for taxes, the whole year",
   "bankGuide.capitalone.s4": "Format: **CSV** → Download",
   "bankGuide.capitalone.s5": "Go back to Tajada and tap **Upload statements**",
-
   "bankGuide.chase.s1": "Open the Chase app or go to chase.com",
   "bankGuide.chase.s2": "Choose your account and tap **See activity**",
   "bankGuide.chase.s3": "Tap the download icon (↓) at the top right",
   "bankGuide.chase.s4": "Choose the date range and the **CSV** format",
   "bankGuide.chase.s5": "Download the file and go back to Tajada",
-
   "bankGuide.bofa.s1": "Go to bankofamerica.com (easiest from a computer)",
   "bankGuide.bofa.s2": "Choose your account and tap **Download** above the transaction list",
   "bankGuide.bofa.s3": "Choose the date range — for taxes, the whole year",
   "bankGuide.bofa.s4": "Format: **CSV** (Microsoft Excel) → Download",
   "bankGuide.bofa.s5": "Go back to Tajada and upload the file",
-
   "bankGuide.wellsfargo.s1": "Go to wellsfargo.com or open the app",
   "bankGuide.wellsfargo.s2": "Choose your account and tap **Download Transactions**",
   "bankGuide.wellsfargo.s3": "Choose the date range — for taxes, the whole year",
   "bankGuide.wellsfargo.s4": "Format: **Comma Delimited (CSV)** → Download",
   "bankGuide.wellsfargo.s5": "Go back to Tajada and upload the file",
-
   "bankGuide.venmo.s1": "Go to venmo.com from a computer (the app doesn't export files)",
   "bankGuide.venmo.s2": "Go to **Settings → Statements**",
   "bankGuide.venmo.s3": "Choose the month or year you need",
   "bankGuide.venmo.s4": "Download the **CSV** file",
   "bankGuide.venmo.s5": "Go back to Tajada and upload it",
-
   "bankGuide.paypal.s1": "Go to paypal.com and open **Activity**",
   "bankGuide.paypal.s2": "Tap **Download** (the icon at the top right)",
   "bankGuide.paypal.s3": "Choose the date range and the **CSV** type",
   "bankGuide.paypal.s4": "Create the report and download it",
   "bankGuide.paypal.s5": "Go back to Tajada and upload it",
-
   "bankGuide.stripe.s1": "Go to dashboard.stripe.com from a computer",
   "bankGuide.stripe.s2": "Go to **Balance → Transactions** (or **Payments**)",
   "bankGuide.stripe.s3": "Tap **Export**",
   "bankGuide.stripe.s4": "Choose the date range and download the **CSV**",
   "bankGuide.stripe.s5": "Go back to Tajada and upload it",
-
   "bankGuide.patreon.s1": "Go to patreon.com from a computer",
   "bankGuide.patreon.s2": "Go to **Settings → Payouts**",
   "bankGuide.patreon.s3": "Look for the **Download CSV** option for your earnings",
   "bankGuide.patreon.s4": "Choose the date range — for taxes, the whole year",
   "bankGuide.patreon.s5": "Go back to Tajada and upload it",
-
   "bankGuide.other.s1": "Open your bank's app or website",
   "bankGuide.other.s2": "Look for **Download**, **Export**, or **Statements**",
   "bankGuide.other.s3": "Choose the date range — for taxes, the whole year",
   "bankGuide.other.s4": "Choose the **CSV** format if it's available",
   "bankGuide.other.s5": "Go back to Tajada and upload the file",
-
   "import.filesLabel": "Files ({count})",
   "import.fileMeta": "{format} — {count} transactions",
   "import.autoBadge": "{count} auto",
@@ -411,7 +382,6 @@
   "import.dupInBatchTitle": "Already in the list",
   "import.dupInBatchBody": "\"{name}\" is already in the list. It wasn't added again.",
   "import.dupInBatchBodyMany": "{count} files were already in the list and weren't added: {preview}",
-
   "review.noTxnBody": "No transactions found in {name}",
   "review.combinedSuffix": " — Combined",
   "review.addFileError": "Couldn't add the file: {msg}",
@@ -428,6 +398,13 @@
   "review.markBusiness": "Mark as business",
   "review.similarFound": "Found {count} similar transactions",
   "review.category": "Category",
+  "review.bulkReady": "{count} expenses are already clear",
+  "review.bulkHint": "High confidence, with a suggested category.",
+  "review.bulkAcceptCta": "Confirm",
+  "review.bulkDone": "{count} confirmed at once.",
+  "review.bulkUndo": "Undo",
+  "review.businessShare": "How much of this was work?",
+  "review.businessShareOut": "Deductible: {ded} of {amt}",
   "review.applyAll": "Apply to all {count} transactions",
   "review.applyAllSub": "Saves {count} taps · remembered for future imports",
   "review.justThis": "Just this one",
@@ -436,11 +413,9 @@
   "review.undoChangedMany": "Changed {count} transactions",
   "review.undoChangedOne": "Changed \"{label}\"",
   "review.undo": "Undo",
-
   "onboarding.introTitle": "I know how stressful\ntax season is.",
   "onboarding.introSub": "That's why I made {brand}. In a few taps you hand your accountant a clean, detailed document — no midnight spreadsheets, no lost receipts. Your time is your most valuable resource. Let's take care of it.",
   "onboarding.introBadge": "FOR CREATORS",
-
   "onboarding.slide1Title": "Built for how creators\nactually get paid",
   "onboarding.slide1Sub": "OnlyFans, Patreon, Substack, Twitch, Etsy, podcasts — {brand} reads your payouts and statements and sorts them for tax season.",
   "onboarding.slide2Title": "Classify a merchant\nonce. Forever.",
@@ -456,7 +431,6 @@
   "onboarding.skip": "Skip",
   "onboarding.platform.gigwork": "Delivery / Driving",
   "onboarding.platform.courses": "Courses / Coaching",
-
   "summary.pdfReportLabel": "CREATOR TAX REPORT &middot; TAX YEAR {year}",
   "summary.pdfBizIncome": "BUSINESS INCOME",
   "summary.pdfBizExpenses": "BUSINESS EXPENSES",
@@ -486,6 +460,11 @@
   "summary.pdfDisclaimer": "This report is for informational purposes only. Consult a tax professional for advice on your return.",
   "summary.pdfPreparerAttribution": "Prepared with {brand} &middot; {url}",
   "summary.csvHeader": "Date,Description,Source,Type,Amount",
+  "summary.pdfBusinessShare": "business use",
+  "summary.pdfStatutoryCap": "50% meals limit",
+  "summary.reducedLabel": "Adjusted for mixed use and limits",
+  "summary.assetLabel": "Equipment (possible Section 179)",
+  "summary.assetNote": "It's an asset, not a current expense. It only lowers this year's tax in full if your preparer elects Section 179; otherwise it's spread over several years.",
   "summary.pdfError": "Couldn't generate the PDF: {msg}",
   "summary.csvError": "Couldn't export the CSV: {msg}",
   "summary.title": "Tax summary",
@@ -505,7 +484,6 @@
   "summary.pdfLangLabel": "PDF language",
   "summary.sendToPreparer": "Send to your preparer",
   "summary.markDone": "Mark as done",
-
   "share.title": "Your tajada, packed.",
   "share.subtitle": "Who are you sending it to?",
   "share.included": "Your {year} tax report is shared as a PDF — categorized and ready for your preparer.",
@@ -514,7 +492,6 @@
   "share.cta": "Share with your preparer",
   "share.sentTitle": "Sent.",
   "share.sentBody": "Your preparer's going to love you.",
-
   "paywall.title": "Unlock exports",
   "paywall.subtitle": "Tajada organizes your transactions for free. To export the report you hand your accountant, pay once and it's unlocked forever.",
   "paywall.feature.pdf": "Export a PDF with the detail by category and the Schedule C lines",
@@ -533,7 +510,6 @@
   "paywall.storeUnavailableTitle": "Store unavailable",
   "paywall.storeUnavailableBody": "Couldn't connect to the Apple or Google store. Check your internet connection and that your App Store or Google Play session is active, then try again.",
   "paywall.retry": "Try again",
-
   "category.uncategorized": "Uncategorized",
   "category.platform_payouts": "Platform Payouts",
   "category.platform_payouts.schedC": "Line 1 — Gross receipts",
@@ -557,21 +533,23 @@
   "category.equipment.schedC": "Line 13 — Depreciation / Sec. 179",
   "category.home_studio": "Home Studio",
   "category.home_studio.schedC": "Line 30 — Home office",
+  "category.utilities": "Utilities",
+  "category.utilities.schedC": "Line 25 — Utilities",
   "category.travel_shoots": "Travel & Shoots",
   "category.travel_shoots.schedC": "Line 24a — Travel",
+  "category.meals": "Business Meals",
+  "category.meals.schedC": "Line 24b — Meals (50%)",
   "category.promotion": "Promotion",
   "category.promotion.schedC": "Line 8 — Advertising",
   "category.pro_services": "Professional Services",
   "category.pro_services.schedC": "Line 17 — Legal & professional services",
   "category.other_expense": "Other Business Expenses",
   "category.other_expense.schedC": "Line 27a — Other expenses",
-
   "source.bank": "Bank",
   "source.card": "Card",
   "source.venmo": "Venmo",
   "source.paypal": "PayPal",
   "source.other": "Other",
-
   "format.capital_one": "Capital One 360",
   "format.venmo": "Venmo",
   "format.paypal": "PayPal",
@@ -581,7 +559,6 @@
   "format.generic": "Card / Bank",
   "format.ofx": "OFX file",
   "format.unknown": "Unknown format",
-
   "parser.venmo.from": "From {from}",
   "parser.venmo.fromWithNote": "{from}: {note}",
   "parser.venmo.to": "To {to}",
@@ -590,19 +567,16 @@
   "parser.venmo.merchantFallback": "Merchant transaction",
   "parser.paypal.fallback": "PayPal transaction",
   "parser.ofx.fallback": "Bank transaction",
-
   "parser.clean.zelleFrom": "Zelle received from",
   "parser.clean.zelleTo": "Zelle sent to",
   "parser.clean.venmoTransferIn": "Transfer received from Venmo",
   "parser.clean.venmoCashout": "Deposit from Venmo",
   "parser.clean.paypalWithdrawal": "PayPal withdrawal",
   "parser.clean.atmWalgreens": "ATM withdrawal — Walgreens, ",
-
   "disclaimer.title": "Before you start",
   "disclaimer.bodyPre": "Tajada organizes your transactions so your accountant can use them. ",
   "disclaimer.bodyBold": "Tajada is not a tax preparer",
   "disclaimer.bodyPost": " and doesn't file returns with the IRS. Filing accurate returns is your responsibility or your authorized accountant's.",
   "disclaimer.cta": "Got it",
-
   "paywall.seeExample": "See a sample report →"
 }

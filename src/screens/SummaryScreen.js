@@ -5,6 +5,8 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getSessions, saveSession } from '../utils/storage';
 import { categoryByKeyIn } from '../utils/categories';
+import { effectiveDeductibleCents, normalizeBusinessPct } from '../utils/deductibleAmount';
+import { isAssetCategory, statutoryRateFor } from '../utils/categoryFacts';
 import { sourceLabel, sourceLabelIn } from '../parsers';
 import { isUnlocked } from '../utils/unlock';
 import { getMileageState, totalMiles, totalDeduction, entriesForYear } from '../utils/mileage';
@@ -49,7 +51,9 @@ function groupByCategory(transactions, locale) {
         count: 0,
       };
     }
-    buckets[key].total += t.amountCents;
+    // Schedule C lines carry the DEDUCTIBLE value: business share, then any
+    // statutory cap. Charged amounts stay on the transaction rows below.
+    buckets[key].total += effectiveDeductibleCents(t);
     buckets[key].count += 1;
   });
   return Object.keys(buckets).map(function(k) { return buckets[k]; })
@@ -188,8 +192,14 @@ export default function SummaryScreen({ navigation, route }) {
   var bInc = t.filter(function(x) { return x.type === 'credit' && x.isBusiness; });
   var bExp = t.filter(function(x) { return x.type === 'debit' && x.isBusiness; });
   var totInc = bInc.reduce(function(s,x) { return s+x.amountCents; }, 0);
-  var totExp = bExp.reduce(function(s,x) { return s+x.amountCents; }, 0);
+  // Expenses count at their deductible value, not what was charged. Income is
+  // never reduced — a business share applies to what you SPEND.
+  var totExp = bExp.reduce(function(s,x) { return s+effectiveDeductibleCents(x); }, 0);
   var net = totInc - totExp;
+  // What the business share and the statutory caps took off business rows.
+  // Distinct from exExp below, which is money excluded as personal outright.
+  var reducedExp = bExp.reduce(function(s,x) { return s + (x.amountCents - effectiveDeductibleCents(x)); }, 0);
+  var assetExp = bExp.reduce(function(s,x) { return s + (isAssetCategory(x.category) ? effectiveDeductibleCents(x) : 0); }, 0);
   var exInc = t.filter(function(x) { return x.type === 'credit' && !x.isBusiness; }).reduce(function(s,x) { return s+x.amountCents; }, 0);
   var exExp = t.filter(function(x) { return x.type === 'debit' && !x.isBusiness; }).reduce(function(s,x) { return s+x.amountCents; }, 0);
   // Single source of truth — see src/utils/taxEstimate.js (TAX_YEAR).
@@ -266,7 +276,7 @@ export default function SummaryScreen({ navigation, route }) {
       source: src,
       total: stxns.length,
       bizInc: stxns.filter(function(x) { return x.type === 'credit' && x.isBusiness; }).reduce(function(s,x) { return s+x.amountCents; }, 0),
-      bizExp: stxns.filter(function(x) { return x.type === 'debit' && x.isBusiness; }).reduce(function(s,x) { return s+x.amountCents; }, 0),
+      bizExp: stxns.filter(function(x) { return x.type === 'debit' && x.isBusiness; }).reduce(function(s,x) { return s+effectiveDeductibleCents(x); }, 0),
     };
   });
 
@@ -284,7 +294,19 @@ export default function SummaryScreen({ navigation, route }) {
     }).join('');
 
     var expRows = bExp.map(function(x) {
-      return '<tr><td class="td">' + x.date + '</td><td class="td">' + x.description + '</td><td class="td" style="color:#888">' + srcLabel(x.source) + '</td><td class="td amt" style="color:#DC2626">-' + fmt(x.amountCents) + '</td></tr>';
+      // Show what was charged, then the deductible value when they differ —
+      // a preparer needs both, and a bare reduced number looks like an error.
+      // These strings go in the DOCUMENT language (brief 10), not the UI's.
+      var ded = effectiveDeductibleCents(x);
+      var note = '';
+      if (ded !== x.amountCents) {
+        var pct = normalizeBusinessPct(x.businessPct, x.category);
+        var bits = [];
+        if (pct !== 100) bits.push(pct + '% ' + tIn(pdfLocale, 'summary.pdfBusinessShare'));
+        if (statutoryRateFor(x.category) !== 1) bits.push(tIn(pdfLocale, 'summary.pdfStatutoryCap'));
+        note = '<div style="color:#888;font-size:10px">' + bits.join(' · ') + ' &rarr; ' + fmt(ded) + '</div>';
+      }
+      return '<tr><td class="td">' + x.date + '</td><td class="td">' + x.description + note + '</td><td class="td" style="color:#888">' + srcLabel(x.source) + '</td><td class="td amt" style="color:#DC2626">-' + fmt(x.amountCents) + '</td></tr>';
     }).join('');
 
     // Category breakdown — the creator-specific addition. Each row
@@ -508,7 +530,11 @@ export default function SummaryScreen({ navigation, route }) {
     // app UI language, so a preparer gets one consistent language.
     var biz = t.filter(function(x) { return x.isBusiness; });
     var csv = tIn(pdfLocale, 'summary.csvHeader') + '\n' + biz.map(function(x) {
-      return '"' + x.date + '","' + x.description.replace(/"/g,'""') + '","' + sourceLabelIn(pdfLocale, x.source) + '","' + x.type + '","' + (x.type==='debit'?'-':'') + centsToFixedString(x.amountCents) + '"';
+      // Charged amount stays in its original column so existing importers
+      // keep working; the deductible value and the share are appended.
+      var ded = x.type === 'debit' ? effectiveDeductibleCents(x) : x.amountCents;
+      var pct = x.type === 'debit' ? normalizeBusinessPct(x.businessPct, x.category) : 100;
+      return '"' + x.date + '","' + x.description.replace(/"/g,'""') + '","' + sourceLabelIn(pdfLocale, x.source) + '","' + x.type + '","' + (x.type==='debit'?'-':'') + centsToFixedString(x.amountCents) + '","' + pct + '","' + (x.type==='debit'?'-':'') + centsToFixedString(ded) + '","' + (isAssetCategory(x.category) ? '1' : '') + '"';
     }).join('\n');
     var csvName = brand.displayName + '_' + taxYear + '.csv';
     var csvPath = FileSystem.cacheDirectory + csvName;
@@ -713,7 +739,27 @@ export default function SummaryScreen({ navigation, route }) {
           <Text style={s.exTitle}>{tr('summary.excludedTitle')}</Text>
           <View style={s.exRow}><Text style={s.exLabel}>{tr('summary.incomeRemoved')}</Text><Text style={s.exVal}>{fmt(exInc)}</Text></View>
           <View style={s.exRow}><Text style={s.exLabel}>{tr('summary.expensesRemoved')}</Text><Text style={s.exVal}>{fmt(exExp)}</Text></View>
+          {reducedExp > 0 && (
+            <View style={s.exRow}>
+              <Text style={s.exLabel}>{tr('summary.reducedLabel')}</Text>
+              <Text style={s.exVal}>{fmt(reducedExp)}</Text>
+            </View>
+          )}
         </View>
+
+        {/* Equipment is an asset, not a same-year expense. It stays in the
+            total — the user did buy it for the business — but it gets named
+            here so nobody assumes the whole amount lands on this year's
+            return. The election is the preparer's call, never the app's. */}
+        {assetExp > 0 && (
+          <View style={s.exCard}>
+            <View style={s.exRow}>
+              <Text style={s.exLabel}>{tr('summary.assetLabel')}</Text>
+              <Text style={s.exVal}>{fmt(assetExp)}</Text>
+            </View>
+            <Text style={s.assetNote}>{tr('summary.assetNote')}</Text>
+          </View>
+        )}
 
         {/* Mileage callout — only shown when the user has logged trips
             for this tax year. The on-screen card mirrors the PDF
@@ -834,6 +880,7 @@ function makeStyles(colors) {
   exRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   exLabel: { fontSize: 13, color: colors.textSecondary },
   exVal: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
+  assetNote: { fontSize: 11, color: colors.textSecondary, marginTop: 6, lineHeight: 15 },
   mileageCard: { backgroundColor: colors.incomeBg, borderRadius: 8, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: colors.incomeBorder },
   mileageTitle: { fontSize: 10, color: colors.incomeLabel, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '700', marginBottom: 6 },
   mileageLine: { fontSize: 14, color: colors.textPrimary, fontWeight: '700' },
