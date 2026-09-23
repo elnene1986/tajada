@@ -54,14 +54,14 @@ These came out of the audit. Code work is blocked on each until Pablo decides.
   - Platform: iOS
   - Name: `Tajada`
   - Primary language: Spanish (Mexico)
-  - Bundle ID: `com.tajada.app` (must be pre-registered in developer.apple.com → Identifiers)
+  - Bundle ID: `com.pablovarona.tajada` (must be pre-registered in developer.apple.com → Identifiers)
   - SKU: `tajada-1`
 - [ ] After app is created, copy the numeric Apple ID → paste into `eas.json` `submit.production.ios.ascAppId` (currently `REPLACE_WITH_TAJADA_ASC_APP_ID`)
 - [ ] Copy your Apple Team ID (developer.apple.com → Membership, 10 chars) → paste into `eas.json` `submit.production.ios.appleTeamId` (currently `REPLACE_WITH_APPLE_TEAM_ID`)
 - [ ] Create the IAP product
   - Monetization → In-App Purchases → "+" → Non-Consumable
   - Reference name: `Tajada Export Unlock`
-  - **Product ID: `com.tajada.app.full_export`** (MUST match `PRODUCT_ID_FULL_EXPORT` in `src/utils/iap.js`)
+  - **Product ID: `com.pablovarona.tajada.full_export`** (MUST match `PRODUCT_ID_FULL_EXPORT` in `src/utils/iap.js`)
   - Price tier: Tier 15 ($14.99 USD)
   - Localizations: Spanish (Mexico) + English (U.S.) — copy from `docs/app-store/app-store-listing.md`
 - [ ] Paste listing content into App Store Connect → App Store tab → Spanish (Mexico) localization, then English (U.S.)
@@ -77,7 +77,7 @@ These came out of the audit. Code work is blocked on each until Pablo decides.
 - [ ] Create app: Tajada, default language Spanish (Mexico), Free, no ads
 - [ ] Create the IAP product
   - Monetize → Products → In-app products → Create
-  - Product ID: `com.tajada.app.full_export` (same as iOS)
+  - Product ID: `com.pablovarona.tajada.full_export` (same as iOS)
   - Price: $14.99 USD, Status: Active
 - [ ] Setup → API access → create service account, download JSON, save as `./play-service-account.json` (already in `.gitignore`)
 - [ ] Paste listing from `docs/app-store/play-store-listing.md` (Spanish primary, English secondary)
@@ -365,7 +365,7 @@ All writes go through `src/utils/fsAtomic.js` `writeAtomic` (write-temp-then-ren
 
 ## Monetization
 
-One-time non-consumable IAP, product ID `com.tajada.app.full_export`, $14.99 USD. Gates PDF + CSV export. `src/utils/iap.js` abstracts `react-native-iap` (v12.16.x — pre-Nitro API) with a dynamic require + stub fallback so Expo Go keeps working in dev. **As of this session, the stub is gated by `__DEV__` in `Paywall.js` so it cannot silently grant free unlocks in production builds when StoreKit fails to init.**
+One-time non-consumable IAP, product ID `com.pablovarona.tajada.full_export`, $14.99 USD. Gates PDF + CSV export. `src/utils/iap.js` abstracts `react-native-iap` (v12.16.x — pre-Nitro API) with a dynamic require + stub fallback so Expo Go keeps working in dev. **As of this session, the stub is gated by `__DEV__` in `Paywall.js` so it cannot silently grant free unlocks in production builds when StoreKit fails to init.**
 
 ## Backup model
 
@@ -397,7 +397,7 @@ eas build --profile production --platform all
 eas submit --profile production --platform all
 ```
 
-Bundle ID: `com.tajada.app`. Before submitting, fill the two `REPLACE_WITH_*` placeholders in `eas.json` (the inline `_TODO_*` keys tell you where to find each value).
+Bundle ID: `com.pablovarona.tajada`. Before submitting, fill the two `REPLACE_WITH_*` placeholders in `eas.json` (the inline `_TODO_*` keys tell you where to find each value).
 
 ## Future features (not in code yet, flagged for after launch)
 

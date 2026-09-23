@@ -11,7 +11,7 @@ export default {
   logoVariant: 'tajada',
 
   // Identity used by app.config.js (Phase 2). New, separate store entry.
-  bundleId: 'com.tajada.app',
+  bundleId: 'com.pablovarona.tajada',
   scheme: 'tajada',
 
   // Default UI language. Spanish is the brand default; the runtime locale

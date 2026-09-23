@@ -30,7 +30,7 @@ import { Platform } from 'react-native';
 // Android: configure as a Managed in-app product (one-time) in Play
 // Console.
 
-export var PRODUCT_ID_FULL_EXPORT = 'com.tajada.app.full_export';
+export var PRODUCT_ID_FULL_EXPORT = 'com.pablovarona.tajada.full_export';
 
 // All product IDs we want to surface — currently just the one.
 var ALL_PRODUCT_IDS = [PRODUCT_ID_FULL_EXPORT];

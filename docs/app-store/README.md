@@ -17,7 +17,7 @@ Everything you need to submit Tajada to the App Store and Google Play.
 2. Host `../privacy.md` and `../support.md` somewhere with stable HTTPS URLs (GitHub Pages is the easy path — see `../README.md`).
 3. Create the app records in App Store Connect and Play Console.
 4. Paste the listing copy from `app-store-listing.md` and `play-store-listing.md`.
-5. Configure the IAP product in each store (`com.tajada.app.full_export`, $14.99, non-consumable / managed product).
+5. Configure the IAP product in each store (`com.pablovarona.tajada.full_export`, $14.99, non-consumable / managed product).
 6. Take screenshots, overlay the captions from `screenshot-captions.md`.
 7. Run `eas build --profile production` and `eas submit --profile production` for each platform.
 8. Submit for review.

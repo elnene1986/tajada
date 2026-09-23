@@ -141,7 +141,7 @@ Tajada is an on-device tax-organization tool for Spanish-speaking 1099 filers in
 
 — The app accepts CSV, OFX, and QFX files. For testing, the reviewer can use any bank or platform statement export. If a sample file is needed, please email pablo at the address below and one will be provided.
 
-— In-App Purchase: one non-consumable purchase ("Tajada Export Unlock", product ID com.tajada.app.full_export) gates the PDF and CSV export. The free experience (import, classify, view summary) is complete and useful without the IAP.
+— In-App Purchase: one non-consumable purchase ("Tajada Export Unlock", product ID com.pablovarona.tajada.full_export) gates the PDF and CSV export. The free experience (import, classify, view summary) is complete and useful without the IAP.
 
 — Privacy: Tajada does not collect, transmit, or store any user data on remote servers. There is no analytics SDK, no telemetry, no identifiers for advertisers. The privacy policy details this at the privacy URL above.
 

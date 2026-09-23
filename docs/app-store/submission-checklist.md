@@ -20,14 +20,14 @@ Print this and tick as you go. Items marked **(blocker)** must be done before th
   - Platform: iOS
   - Name: `Tajada` (display name; the full marketing name from the listing draft goes in the localization)
   - Primary language: Spanish (Mexico)
-  - Bundle ID: `com.tajada.app` (must already be registered in developer.apple.com → Identifiers)
+  - Bundle ID: `com.pablovarona.tajada` (must already be registered in developer.apple.com → Identifiers)
   - SKU: `tajada-1` (arbitrary, your record-keeping)
 - [ ] Copy the numeric Apple ID (it'll be in App Information after creation) → paste into `eas.json` `ascAppId`.
 
 ### In-app purchase
 - [ ] **(blocker for monetization)** Monetization → In-App Purchases → "+" → Non-Consumable
   - Reference name: `Tajada Export Unlock`
-  - Product ID: `com.tajada.app.full_export` ← MUST match `src/utils/iap.js` `PRODUCT_ID_FULL_EXPORT`
+  - Product ID: `com.pablovarona.tajada.full_export` ← MUST match `src/utils/iap.js` `PRODUCT_ID_FULL_EXPORT`
   - Price: Tier 15 ($14.99 USD)
   - Localizations: Spanish (Mexico) + English (U.S.)
   - Submit for review with the first app submission
@@ -74,7 +74,7 @@ Print this and tick as you go. Items marked **(blocker)** must be done before th
 
 ### In-app product
 - [ ] **(blocker for monetization)** Monetize → Products → In-app products → Create product
-  - Product ID: `com.tajada.app.full_export` (same as iOS)
+  - Product ID: `com.pablovarona.tajada.full_export` (same as iOS)
   - Name: `Tajada Export Unlock`
   - Description: "Desbloquea exportación PDF y CSV. Pago único."
   - Price: $14.99 USD (Play auto-converts for other markets)

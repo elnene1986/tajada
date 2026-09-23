@@ -16,7 +16,7 @@ module.exports = {
     },
     ios: {
       supportsTablet: false,
-      bundleIdentifier: 'com.tajada.app',
+      bundleIdentifier: 'com.pablovarona.tajada',
       buildNumber: '1',
       infoPlist: {
         // Justified usage strings — only declared for permissions the
@@ -46,7 +46,7 @@ module.exports = {
         backgroundColor: '#F2E9D8',
       },
       edgeToEdgeEnabled: true,
-      package: 'com.tajada.app',
+      package: 'com.pablovarona.tajada',
       versionCode: 1,
     },
     web: {
